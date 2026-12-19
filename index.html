@@ -182,14 +182,120 @@
       opacity: 1;
     }
 
-    /* Animaciones suaves */
+    /* Animaciones suaves y efectos de botones */
     @keyframes popIn {
       0% { transform: scale(0.96) translateY(8px); opacity: 0; }
       100% { transform: scale(1) translateY(0); opacity: 1; }
     }
 
+    @keyframes fadeUp {
+      0% { transform: translateY(14px); opacity: 0; }
+      100% { transform: translateY(0); opacity: 1; }
+    }
+
+    @keyframes festiveFloat {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-5px) rotate(2.5deg); }
+    }
+
+    @keyframes shineSweep {
+      0% { left: -120%; }
+      100% { left: 160%; }
+    }
+
+    @keyframes selectPulse {
+      0% { box-shadow: 0 0 0 0 rgba(21, 71, 52, 0.35); }
+      100% { box-shadow: 0 0 0 10px rgba(21, 71, 52, 0); }
+    }
+
     .animate-pop {
       animation: popIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    .animate-fade-up {
+      animation: fadeUp 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .festive-float {
+      animation: festiveFloat 3.4s ease-in-out infinite;
+    }
+
+    .festive-float-delay-1 { animation-delay: 0.35s; }
+    .festive-float-delay-2 { animation-delay: 0.7s; }
+    .festive-float-delay-3 { animation-delay: 1.05s; }
+
+    /* Efectos táctiles para botones (agradables y claros al tocar) */
+    button:not(:disabled),
+    label[for],
+    .btn-fx {
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+                  box-shadow 0.18s ease,
+                  background-color 0.18s ease,
+                  border-color 0.18s ease,
+                  color 0.18s ease;
+    }
+
+    button:not(:disabled):hover,
+    .btn-fx:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 18px -6px rgba(28, 25, 23, 0.18);
+    }
+
+    button:not(:disabled):active,
+    .btn-fx:active {
+      transform: translateY(0) scale(0.96);
+      box-shadow: 0 2px 6px -2px rgba(28, 25, 23, 0.18);
+    }
+
+    /* Botón con brillo festivo al pasar el mouse */
+    .btn-shine {
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn-shine::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -120%;
+      width: 65%;
+      height: 100%;
+      background: linear-gradient(
+        120deg,
+        transparent 0%,
+        rgba(255, 255, 255, 0.28) 50%,
+        transparent 100%
+      );
+      transform: skewX(-20deg);
+      pointer-events: none;
+    }
+
+    .btn-shine:hover::after {
+      animation: shineSweep 0.75s ease;
+    }
+
+    /* Resaltado de participante seleccionado */
+    .chip-selected {
+      animation: selectPulse 0.65s ease-out;
+    }
+
+    /* Elevación suave para tarjetas */
+    .card-lift {
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, border-color 0.22s ease;
+    }
+
+    .card-lift:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 26px -10px rgba(21, 71, 52, 0.16), 0 3px 8px rgba(0, 0, 0, 0.05);
+    }
+
+    /* Respetar usuarios que prefieren menos movimiento */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
     }
 
     /* Estilos de impresión en letra grande */
@@ -257,18 +363,18 @@
     const LS_PREF_HC = 'muro_deseos_high_contrast';
     const LS_PREF_SNOW = 'muro_deseos_snow';
 
-    /* Lista oficial de participantes y sus parejas secretas (oculta por defecto) */
+    /* Lista oficial de participantes del Amigo Secreto */
     const INITIAL_PARTICIPANTS = [
-      { id: 'p_ela', name: 'Mamá Ela', alias: '', secretFor: 'Mamá Adelita', color: '#A81E24', icon: '🎅', notes: '', wishes: [] },
-      { id: 'p_luis', name: 'Luis', alias: 'Luisito', secretFor: 'Tío Rody', color: '#154734', icon: '🎄', notes: '', wishes: [] },
-      { id: 'p_carmencita', name: 'Carmencita', alias: '', secretFor: 'Mamá Glinis', color: '#9E6E14', icon: '⭐', notes: '', wishes: [] },
-      { id: 'p_glinis', name: 'Mamá Glinis', alias: '', secretFor: 'Jetiton', color: '#86161B', icon: '🎁', notes: '', wishes: [] },
-      { id: 'p_rody', name: 'Tío Rody', alias: '', secretFor: 'Mamá Ela', color: '#1F5E46', icon: '🧣', notes: '', wishes: [] },
-      { id: 'p_evelyn', name: 'Evelyn', alias: '', secretFor: 'Shirley', color: '#7D283B', icon: '🔔', notes: '', wishes: [] },
-      { id: 'p_jetiton', name: 'Jetiton', alias: '', secretFor: 'Adri', color: '#2C6E52', icon: '🍬', notes: '', wishes: [] },
-      { id: 'p_adri', name: 'Adri', alias: '', secretFor: 'Carmencita', color: '#B83232', icon: '❄️', notes: '', wishes: [] },
-      { id: 'p_shirley', name: 'Shirley', alias: '', secretFor: 'Luisito', color: '#754F1B', icon: '🎀', notes: '', wishes: [] },
-      { id: 'p_adelita', name: 'Mamá Adelita', alias: '', secretFor: 'Evelyn', color: '#143A2A', icon: '🦌', notes: '', wishes: [] }
+      { id: 'p_ela', name: 'Mamá Ela', alias: '', color: '#A81E24', icon: '🎅', notes: '', wishes: [] },
+      { id: 'p_luis', name: 'Luis', alias: 'Luisito', color: '#154734', icon: '🎄', notes: '', wishes: [] },
+      { id: 'p_carmencita', name: 'Carmencita', alias: '', color: '#9E6E14', icon: '⭐', notes: '', wishes: [] },
+      { id: 'p_glinis', name: 'Mamá Glinis', alias: '', color: '#86161B', icon: '🎁', notes: '', wishes: [] },
+      { id: 'p_rody', name: 'Tío Rody', alias: '', color: '#1F5E46', icon: '🧣', notes: '', wishes: [] },
+      { id: 'p_evelyn', name: 'Evelyn', alias: '', color: '#7D283B', icon: '🔔', notes: '', wishes: [] },
+      { id: 'p_jetiton', name: 'Jetiton', alias: '', color: '#2C6E52', icon: '🍬', notes: '', wishes: [] },
+      { id: 'p_adri', name: 'Adri', alias: '', color: '#B83232', icon: '❄️', notes: '', wishes: [] },
+      { id: 'p_shirley', name: 'Shirley', alias: '', color: '#754F1B', icon: '🎀', notes: '', wishes: [] },
+      { id: 'p_adelita', name: 'Mamá Adelita', alias: '', color: '#143A2A', icon: '🦌', notes: '', wishes: [] }
     ];
 
     const FESTIVE_COLORS = ['#A81E24', '#154734', '#9E6E14', '#86161B', '#1F5E46', '#7D283B', '#2C6E52'];
@@ -593,7 +699,6 @@
         id: p.id,
         name: p.name,
         alias: p.alias || '',
-        secretFor: p.secret_for || '',
         color: p.color || '#154734',
         icon: p.icon || '🎁',
         notes: p.notes || '',
@@ -950,35 +1055,6 @@
       modalRoot.querySelectorAll('[data-close]').forEach(b => b.onclick = closeModal);
     }
 
-    function openSecretPeekModal(person) {
-      if (!person || !person.secretFor) {
-        toast('Esta persona no tiene un amigo secreto asignado todavía.', 'info');
-        return;
-      }
-      openModal(
-        '<div class="p-6 sm:p-7 space-y-4 text-center">' +
-          '<div class="text-5xl">🤫</div>' +
-          '<h3 class="font-display text-2xl font-bold text-ink">Consulta privada de ' + esc(person.name) + '</h3>' +
-          '<p class="text-sm text-muted">Asegúrate de que nadie más esté mirando tu pantalla antes de revelar a quién le regalas.</p>' +
-          '<div id="secret-reveal-box" class="py-4">' +
-            '<button id="btn-reveal-secret" class="touch-btn px-7 rounded-2xl bg-santa hover:bg-santa-hover text-white font-bold text-base shadow-soft">🎁 Sí, soy ' + esc(person.name) + '. Mostrar a quién le regalo</button>' +
-          '</div>' +
-          '<button data-close class="touch-btn px-5 rounded-xl border-2 border-warm text-sm font-bold text-ink hover:bg-snow">Cerrar</button>' +
-        '</div>',
-        'max-w-md'
-      );
-      modalRoot.querySelector('[data-close]').onclick = closeModal;
-      modalRoot.querySelector('#btn-reveal-secret').onclick = () => {
-        const box = modalRoot.querySelector('#secret-reveal-box');
-        box.innerHTML =
-          '<div class="rounded-2xl border-2 border-gold bg-gold-light p-6 space-y-2 animate-pop">' +
-            '<div class="text-xs font-bold uppercase tracking-widest text-gold">Te toca dar regalo a:</div>' +
-            '<div class="font-display text-3xl sm:text-4xl font-bold text-ink">' + esc(person.secretFor) + '</div>' +
-            '<p class="text-xs text-muted pt-1">¡Guarda el secreto hasta Navidad! 🎄</p>' +
-          '</div>';
-      };
-    }
-
     function openAddPersonModal() {
       openModal(
         '<form id="form-new-person" class="p-6 sm:p-7 space-y-4">' +
@@ -1017,7 +1093,6 @@
           id: genId('p'),
           name,
           alias: fd.get('alias').trim(),
-          secretFor: '',
           color: FESTIVE_COLORS[idx % FESTIVE_COLORS.length],
           icon: FESTIVE_ICONS[idx % FESTIVE_ICONS.length],
           notes: fd.get('notes').trim(),
@@ -1034,7 +1109,6 @@
           id: np.id,
           name: np.name,
           alias: np.alias,
-          secret_for: '',
           color: np.color,
           icon: np.icon,
           notes: np.notes,
@@ -1354,7 +1428,10 @@
             '</div>' +
 
             '<div class="flex items-center justify-center gap-3 p-4 rounded-3xl bg-snow border-2 border-warm shadow-inner shrink-0">' +
-              SVG_TREE + SVG_SANTA + SVG_GIFT + SVG_CANDY_CANE +
+              '<div class="festive-float">' + SVG_TREE + '</div>' +
+              '<div class="festive-float festive-float-delay-1">' + SVG_SANTA + '</div>' +
+              '<div class="festive-float festive-float-delay-2">' + SVG_GIFT + '</div>' +
+              '<div class="festive-float festive-float-delay-3">' + SVG_CANDY_CANE + '</div>' +
             '</div>' +
           '</div>' +
 
@@ -1388,9 +1465,9 @@
             '<div class="flex flex-wrap items-start justify-between gap-3">' +
               '<div>' +
                 '<h2 class="font-display text-2xl sm:text-3xl font-bold text-pine">✍️ Escribir mi lista de deseos</h2>' +
-                '<p class="text-sm text-muted mt-1">Primero <strong>toca el botón con tu nombre</strong> para agregar regalos o ver a quién le regalas:</p>' +
+                '<p class="text-sm text-muted mt-1">Primero <strong>toca el botón con tu nombre</strong> para agregar o revisar tus regalos:</p>' +
               '</div>' +
-              '<button id="btn-add-person" class="touch-btn px-5 rounded-2xl bg-santa hover:bg-santa-hover text-white text-sm font-bold shadow-sm transition shrink-0">' +
+              '<button id="btn-add-person" class="btn-shine touch-btn px-5 rounded-2xl bg-santa hover:bg-santa-hover text-white text-sm font-bold shadow-sm shrink-0">' +
                 '+ Registrar otro nombre o alias' +
               '</button>' +
             '</div>' +
@@ -1401,10 +1478,10 @@
                 const isSelected = p.id === state.activeUserId;
                 const count = (p.wishes || []).length;
                 return (
-                  '<button type="button" data-select-user="' + esc(p.id) + '" class="touch-btn px-3 py-2.5 rounded-2xl border-2 text-left transition flex items-center gap-2.5 ' +
+                  '<button type="button" data-select-user="' + esc(p.id) + '" class="touch-btn px-3 py-2.5 rounded-2xl border-2 text-left flex items-center gap-2.5 ' +
                     (isSelected
-                      ? 'bg-pine text-white border-pine shadow-soft'
-                      : 'bg-snow text-ink border-warm hover:border-pine') +
+                      ? 'bg-pine text-white border-pine shadow-soft chip-selected'
+                      : 'bg-snow text-ink border-warm hover:border-pine hover:bg-pine-light/40') +
                   '">' +
                     '<span class="text-xl shrink-0">' + esc(p.icon || '🎁') + '</span>' +
                     '<span class="min-w-0 leading-tight">' +
@@ -1436,11 +1513,9 @@
                       '</div>' +
                     '</div>' +
                     '<div class="flex flex-wrap gap-2">' +
-                      (user.secretFor
-                        ? '<button type="button" id="btn-peek-secret" class="touch-btn px-4 rounded-xl bg-gold-light border-2 border-gold-border text-gold hover:bg-amber-100 text-xs sm:text-sm font-bold transition">🤫 Ver a quién le regalo</button>'
-                        : '') +
-                      '<button type="button" id="btn-edit-active-profile" class="touch-btn px-4 rounded-xl bg-surface border-2 border-warm hover:border-pine text-ink text-xs sm:text-sm font-bold transition">✏️ Alias / tallas / notas</button>' +
-                      '<button type="button" id="btn-wa-active" class="touch-btn px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-bold transition">💬 WhatsApp</button>' +
+                      '<button type="button" id="btn-edit-active-profile" class="touch-btn px-4 rounded-xl bg-surface border-2 border-warm hover:border-pine text-ink text-xs sm:text-sm font-bold">✏️ Alias / tallas / notas</button>' +
+                      '<button type="button" id="btn-wa-active" class="touch-btn px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-bold">💬 WhatsApp</button>' +
+                      '<button type="button" id="btn-cancel-active" class="touch-btn px-4 rounded-xl bg-santa-light border-2 border-santa-border text-santa hover:bg-red-100 text-xs sm:text-sm font-bold">✕ Cancelar / Cerrar</button>' +
                     '</div>' +
                   '</div>' +
 
@@ -1479,7 +1554,7 @@
                       '</div>' +
                       '<div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">' +
                         '<div class="md:col-span-5 flex flex-wrap gap-2">' +
-                          '<label class="touch-btn flex-1 px-4 rounded-xl bg-pine-light border-2 border-pine text-pine hover:bg-pine hover:text-white text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer transition">' +
+                          '<label class="btn-fx touch-btn flex-1 px-4 rounded-xl bg-pine-light border-2 border-pine text-pine hover:bg-pine hover:text-white text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer">' +
                             '📁 Subir foto de mi celular/PC' +
                             '<input id="wish-file" type="file" accept="image/*" class="hidden" />' +
                           '</label>' +
@@ -1499,9 +1574,14 @@
                       '</div>' +
                     '</div>' +
 
-                    '<button type="submit" class="touch-btn w-full sm:w-auto px-8 rounded-2xl bg-pine hover:bg-pine-hover text-white font-bold text-base shadow-soft transition flex items-center justify-center gap-2">' +
-                      '🎁 Publicar este deseo en el muro' +
-                    '</button>' +
+                    '<div class="flex flex-wrap gap-3 pt-1">' +
+                      '<button type="submit" class="btn-shine touch-btn w-full sm:w-auto px-8 rounded-2xl bg-pine hover:bg-pine-hover text-white font-bold text-base shadow-soft flex items-center justify-center gap-2">' +
+                        '🎁 Publicar este deseo en el muro' +
+                      '</button>' +
+                      '<button type="button" id="btn-cancel-wish-form" class="touch-btn w-full sm:w-auto px-6 rounded-2xl bg-surface border-2 border-warm hover:border-santa hover:text-santa text-ink font-bold text-sm sm:text-base flex items-center justify-center gap-2">' +
+                        '✕ Cancelar y limpiar' +
+                      '</button>' +
+                    '</div>' +
                   '</form>' +
                 '</div>'
             ) +
@@ -1537,7 +1617,7 @@
         const wishes = p.wishes || [];
 
         return (
-          '<article class="bg-surface rounded-3xl border-2 ' + (isMe ? 'border-pine/50' : 'border-warm') + ' shadow-soft overflow-hidden">' +
+          '<article class="card-lift animate-fade-up bg-surface rounded-3xl border-2 ' + (isMe ? 'border-pine/50' : 'border-warm') + ' shadow-soft overflow-hidden">' +
             '<!-- Cabecera de tarjeta de participante -->' +
             '<div class="p-5 bg-gradient-to-r from-snow to-surface border-b-2 border-warm flex flex-wrap items-center justify-between gap-3">' +
               '<div class="flex items-center gap-3.5">' +
@@ -1707,7 +1787,10 @@
                 '<input id="msg-text" name="text" required maxlength="400" placeholder="Ej. ¡Feliz Navidad a todos! ¿Alguien sabe la talla de Luis?" class="touch-input w-full px-3.5 rounded-xl bg-surface border border-warm text-sm" />' +
               '</div>' +
             '</div>' +
-            '<button type="submit" class="touch-btn px-6 rounded-xl bg-santa hover:bg-santa-hover text-white text-sm font-bold transition">📨 Publicar mensaje</button>' +
+            '<div class="flex flex-wrap gap-3">' +
+              '<button type="submit" class="btn-shine touch-btn px-6 rounded-xl bg-santa hover:bg-santa-hover text-white text-sm font-bold">📨 Publicar mensaje</button>' +
+              '<button type="button" id="btn-cancel-msg" class="touch-btn px-5 rounded-xl bg-surface border-2 border-warm hover:border-santa hover:text-santa text-ink text-sm font-bold">✕ Cancelar</button>' +
+            '</div>' +
           '</form>' +
 
           '<div id="messages-container">' + renderMessagesContent() + '</div>' +
@@ -1891,11 +1974,31 @@
         };
       });
 
-      document.getElementById('btn-peek-secret')?.addEventListener('click', () => openSecretPeekModal(getActiveUser()));
       document.getElementById('btn-edit-active-profile')?.addEventListener('click', () => openEditPersonModal(getActiveUser()));
       document.getElementById('btn-wa-active')?.addEventListener('click', () => {
         const u = getActiveUser();
         if (u) copyText(buildWhatsAppList(u), 'Lista de ' + u.name + ' copiada para WhatsApp');
+      });
+      document.getElementById('btn-cancel-active')?.addEventListener('click', () => {
+        state.activeUserId = '';
+        state.draftImageDataUrl = '';
+        state.draftImageUrl = '';
+        localStorage.removeItem(LS_ACTIVE_USER);
+        render();
+        toast('Operación cancelada. Puedes elegir tu nombre cuando gustes.', 'info');
+      });
+      document.getElementById('btn-cancel-wish-form')?.addEventListener('click', () => {
+        const form = document.getElementById('form-add-wish');
+        if (form) form.reset();
+        state.draftImageDataUrl = '';
+        state.draftImageUrl = '';
+        updateDraftPreviewUI();
+        toast('Formulario limpiado y cancelado', 'info');
+      });
+      document.getElementById('btn-cancel-msg')?.addEventListener('click', () => {
+        const msgInput = document.getElementById('msg-text');
+        if (msgInput) msgInput.value = '';
+        toast('Mensaje cancelado', 'info');
       });
 
       document.getElementById('btn-voice-wish')?.addEventListener('click', () => {
