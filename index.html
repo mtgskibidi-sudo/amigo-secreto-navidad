@@ -1,0 +1,2080 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Muro de Deseos · Amigo Secreto de Navidad</title>
+  <meta name="description" content="Muro público y sencillo para compartir listas de deseos del Amigo Secreto de Navidad en familia." />
+
+  <!-- Google Fonts: Fraunces (títulos festivos) & Plus Jakarta Sans (muy legible) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Supabase JS v2 (versión fija) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.1/dist/umd/supabase.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            snow: '#FDF8F2',
+            surface: '#FFFFFF',
+            warm: '#E8DDD0',
+            pine: {
+              DEFAULT: '#154734',
+              hover: '#1F5E46',
+              light: '#E7F3EC',
+              mid: '#2C6E52'
+            },
+            santa: {
+              DEFAULT: '#A81E24',
+              hover: '#86161B',
+              light: '#FDEEEF',
+              border: '#E9B9BC'
+            },
+            gold: {
+              DEFAULT: '#9E6E14',
+              light: '#FDF4E1',
+              border: '#E5C67E'
+            },
+            ink: '#1C1917',
+            muted: '#57534E'
+          },
+          fontFamily: {
+            display: ['"Fraunces"', 'Georgia', 'serif'],
+            sans: ['"Plus Jakarta Sans"', 'system-ui', '-apple-system', 'sans-serif']
+          },
+          boxShadow: {
+            soft: '0 4px 16px -4px rgba(21, 71, 52, 0.08), 0 1px 4px rgba(0, 0, 0, 0.04)',
+            card: '0 10px 28px -8px rgba(21, 71, 52, 0.12), 0 2px 6px rgba(0, 0, 0, 0.05)',
+            modal: '0 24px 60px -12px rgba(28, 25, 23, 0.35)'
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    :root {
+      --base-font-size: 16px;
+      color-scheme: light;
+    }
+
+    html {
+      font-size: var(--base-font-size);
+      scroll-behavior: smooth;
+    }
+
+    body {
+      background-color: #FDF8F2;
+      background-image:
+        radial-gradient(circle at 12% 8%, rgba(168, 30, 36, 0.04) 0%, transparent 32%),
+        radial-gradient(circle at 88% 12%, rgba(21, 71, 52, 0.05) 0%, transparent 32%),
+        radial-gradient(circle at 50% 100%, rgba(158, 110, 20, 0.04) 0%, transparent 40%);
+      color: #1C1917;
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      line-height: 1.5;
+    }
+
+    h1, h2, h3, .font-display {
+      font-family: 'Fraunces', Georgia, serif;
+    }
+
+    /* Cinta tipo bastón de caramelo */
+    .candy-stripe {
+      height: 10px;
+      background: repeating-linear-gradient(
+        -45deg,
+        #A81E24 0px,
+        #A81E24 14px,
+        #FFFFFF 14px,
+        #FFFFFF 26px,
+        #154734 26px,
+        #154734 40px,
+        #FFFFFF 40px,
+        #FFFFFF 52px
+      );
+    }
+
+    .candy-stripe-thin {
+      height: 6px;
+      background: repeating-linear-gradient(
+        -45deg,
+        #A81E24 0px,
+        #A81E24 10px,
+        #FFFFFF 10px,
+        #FFFFFF 20px
+      );
+    }
+
+    /* Botones e inputs grandes y cómodos para personas mayores */
+    .touch-btn {
+      min-height: 48px;
+    }
+
+    .touch-input {
+      min-height: 48px;
+    }
+
+    /* Foco claro para teclado y accesibilidad */
+    button:focus-visible,
+    a:focus-visible,
+    input:focus-visible,
+    select:focus-visible,
+    textarea:focus-visible {
+      outline: 3px solid #154734;
+      outline-offset: 2px;
+    }
+
+    /* Modo Alto Contraste */
+    body.high-contrast {
+      background: #FFFFFF !important;
+      background-image: none !important;
+      color: #000000 !important;
+    }
+
+    body.high-contrast .bg-snow,
+    body.high-contrast .bg-snow\/70,
+    body.high-contrast .bg-snow\/60 {
+      background-color: #F4F4F4 !important;
+    }
+
+    body.high-contrast .bg-surface {
+      background-color: #FFFFFF !important;
+    }
+
+    body.high-contrast .border,
+    body.high-contrast .border-2,
+    body.high-contrast .border-warm {
+      border-color: #000000 !important;
+    }
+
+    body.high-contrast .text-muted {
+      color: #111111 !important;
+    }
+
+    body.high-contrast a,
+    body.high-contrast button:focus-visible,
+    body.high-contrast input:focus-visible,
+    body.high-contrast select:focus-visible,
+    body.high-contrast textarea:focus-visible {
+      outline: 3px solid #000000 !important;
+      outline-offset: 2px !important;
+    }
+
+    /* Lienzo de nieve suave (desactivado por defecto) */
+    #snow-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 35;
+      opacity: 0;
+      transition: opacity 0.4s ease;
+    }
+
+    #snow-canvas.active {
+      opacity: 1;
+    }
+
+    /* Animaciones suaves */
+    @keyframes popIn {
+      0% { transform: scale(0.96) translateY(8px); opacity: 0; }
+      100% { transform: scale(1) translateY(0); opacity: 1; }
+    }
+
+    .animate-pop {
+      animation: popIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Estilos de impresión en letra grande */
+    @media print {
+      @page {
+        size: A4;
+        margin: 12mm;
+      }
+
+      html {
+        font-size: 14px !important;
+      }
+
+      body {
+        background: #FFFFFF !important;
+        background-image: none !important;
+        color: #000000 !important;
+      }
+
+      .no-print,
+      #snow-canvas,
+      #toast-container,
+      #modal-root {
+        display: none !important;
+      }
+
+      #print-area {
+        display: block !important;
+      }
+
+      .print-break {
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-pine-light selection:text-pine">
+
+  <!-- Nieve decorativa opcional -->
+  <canvas id="snow-canvas" aria-hidden="true"></canvas>
+
+  <!-- Contenedor principal -->
+  <div id="app" class="flex-1 flex flex-col"></div>
+
+  <!-- Área dedicada para imprimir -->
+  <div id="print-area" class="hidden"></div>
+
+  <!-- Avisos flotantes (toasts) -->
+  <div id="toast-container" class="no-print fixed bottom-5 right-5 z-[60] flex flex-col gap-2.5 max-w-sm w-[calc(100%-2.5rem)] pointer-events-none" role="status" aria-live="polite"></div>
+
+  <!-- Ventanas emergentes (modales) -->
+  <div id="modal-root" class="no-print fixed inset-0 z-50 hidden items-center justify-center p-4 bg-ink/60 backdrop-blur-[2px]" role="dialog" aria-modal="true"></div>
+
+  <script>
+    /* =====================================================================
+       CONEXIÓN EN TIEMPO REAL CON SUPABASE (ya configurada)
+       ===================================================================== */
+    const SUPABASE_URL = 'https://qjgwkegjsbggurmuimle.supabase.co';
+    const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_DOJuWoBa4vv0aykFBz0lIA_rZQVc9L4';
+
+    const LS_DATA_KEY = 'muro_deseos_navidad_v1';
+    const LS_ACTIVE_USER = 'muro_deseos_usuario_activo';
+    const LS_PREF_FONT = 'muro_deseos_font_size';
+    const LS_PREF_HC = 'muro_deseos_high_contrast';
+    const LS_PREF_SNOW = 'muro_deseos_snow';
+
+    /* Lista oficial de participantes y sus parejas secretas (oculta por defecto) */
+    const INITIAL_PARTICIPANTS = [
+      { id: 'p_ela', name: 'Mamá Ela', alias: '', secretFor: 'Mamá Adelita', color: '#A81E24', icon: '🎅', notes: '', wishes: [] },
+      { id: 'p_luis', name: 'Luis', alias: 'Luisito', secretFor: 'Tío Rody', color: '#154734', icon: '🎄', notes: '', wishes: [] },
+      { id: 'p_carmencita', name: 'Carmencita', alias: '', secretFor: 'Mamá Glinis', color: '#9E6E14', icon: '⭐', notes: '', wishes: [] },
+      { id: 'p_glinis', name: 'Mamá Glinis', alias: '', secretFor: 'Jetiton', color: '#86161B', icon: '🎁', notes: '', wishes: [] },
+      { id: 'p_rody', name: 'Tío Rody', alias: '', secretFor: 'Mamá Ela', color: '#1F5E46', icon: '🧣', notes: '', wishes: [] },
+      { id: 'p_evelyn', name: 'Evelyn', alias: '', secretFor: 'Shirley', color: '#7D283B', icon: '🔔', notes: '', wishes: [] },
+      { id: 'p_jetiton', name: 'Jetiton', alias: '', secretFor: 'Adri', color: '#2C6E52', icon: '🍬', notes: '', wishes: [] },
+      { id: 'p_adri', name: 'Adri', alias: '', secretFor: 'Carmencita', color: '#B83232', icon: '❄️', notes: '', wishes: [] },
+      { id: 'p_shirley', name: 'Shirley', alias: '', secretFor: 'Luisito', color: '#754F1B', icon: '🎀', notes: '', wishes: [] },
+      { id: 'p_adelita', name: 'Mamá Adelita', alias: '', secretFor: 'Evelyn', color: '#143A2A', icon: '🦌', notes: '', wishes: [] }
+    ];
+
+    const FESTIVE_COLORS = ['#A81E24', '#154734', '#9E6E14', '#86161B', '#1F5E46', '#7D283B', '#2C6E52'];
+    const FESTIVE_ICONS = ['🎅', '🎄', '🎁', '⭐', '🍬', '🔔', '❄️', '🎀', '🦌', '🧦'];
+
+    const FONT_SIZES = [
+      { id: '16', label: 'Normal' },
+      { id: '19', label: 'Grande' },
+      { id: '22', label: 'Muy Grande' }
+    ];
+
+    /* =====================================================================
+       ILUSTRACIONES SVG NAVIDEÑAS (PROPIAS Y LIGERAS)
+       ===================================================================== */
+    const SVG_TREE = `
+      <svg viewBox="0 0 64 64" class="w-12 h-12 shrink-0" aria-hidden="true">
+        <rect x="27" y="49" width="10" height="10" rx="2" fill="#7C4A26"/>
+        <polygon points="32,8 14,30 50,30" fill="#1F5E46"/>
+        <polygon points="32,19 11,42 53,42" fill="#154734"/>
+        <polygon points="32,30 8,51 56,51" fill="#123C2C"/>
+        <circle cx="32" cy="8" r="4.5" fill="#E5B84B"/>
+        <circle cx="24" cy="27" r="2.8" fill="#A81E24"/>
+        <circle cx="40" cy="34" r="2.8" fill="#F4C542"/>
+        <circle cx="21" cy="44" r="3" fill="#A81E24"/>
+        <circle cx="36" cy="45" r="2.8" fill="#FFFFFF"/>
+        <circle cx="45" cy="46" r="2.5" fill="#A81E24"/>
+        <circle cx="28" cy="36" r="2.3" fill="#F4C542"/>
+      </svg>`;
+
+    const SVG_SANTA = `
+      <svg viewBox="0 0 64 64" class="w-12 h-12 shrink-0" aria-hidden="true">
+        <circle cx="32" cy="36" r="19" fill="#F8D9C0"/>
+        <path d="M13 30 C13 12, 51 12, 51 30 Z" fill="#A81E24"/>
+        <rect x="11" y="26" width="42" height="8" rx="4" fill="#FFFFFF" stroke="#E8DDD0" stroke-width="1"/>
+        <circle cx="52" cy="18" r="5" fill="#FFFFFF" stroke="#E8DDD0" stroke-width="1"/>
+        <path d="M15 39 C15 56, 49 56, 49 39 C44 45, 20 45, 15 39 Z" fill="#FFFFFF" stroke="#E8DDD0" stroke-width="1"/>
+        <circle cx="25" cy="36" r="2.2" fill="#1C1917"/>
+        <circle cx="39" cy="36" r="2.2" fill="#1C1917"/>
+        <circle cx="32" cy="41" r="3.4" fill="#C94B4B"/>
+        <circle cx="20" cy="41" r="2.8" fill="#F0B1A8" opacity="0.7"/>
+        <circle cx="44" cy="41" r="2.8" fill="#F0B1A8" opacity="0.7"/>
+      </svg>`;
+
+    const SVG_CANDY_CANE = `
+      <svg viewBox="0 0 40 40" class="w-9 h-9 shrink-0" aria-hidden="true">
+        <path d="M27 35 L27 14 A8 8 0 0 0 11 14 L11 16" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round"/>
+        <path d="M27 35 L27 14 A8 8 0 0 0 11 14 L11 16" fill="none" stroke="#A81E24" stroke-width="7" stroke-linecap="round" stroke-dasharray="6 6"/>
+        <path d="M27 35 L27 14 A8 8 0 0 0 11 14 L11 16" fill="none" stroke="#86161B" stroke-width="0.8" stroke-linecap="round" opacity="0.4"/>
+      </svg>`;
+
+    const SVG_GIFT = `
+      <svg viewBox="0 0 64 64" class="w-11 h-11 shrink-0" aria-hidden="true">
+        <rect x="10" y="26" width="44" height="30" rx="4" fill="#A81E24"/>
+        <rect x="7" y="20" width="50" height="10" rx="3" fill="#C62B32"/>
+        <rect x="28" y="20" width="8" height="36" fill="#E5B84B"/>
+        <rect x="10" y="38" width="44" height="6" fill="#E5B84B"/>
+        <path d="M32 20 C24 8, 12 10, 18 20 Z" fill="#E5B84B"/>
+        <path d="M32 20 C40 8, 52 10, 46 20 Z" fill="#E5B84B"/>
+        <circle cx="32" cy="19" r="3.5" fill="#9E6E14"/>
+      </svg>`;
+
+    /* =====================================================================
+       ESTADO DE LA APLICACIÓN
+       ===================================================================== */
+    function defaultWallData() {
+      return {
+        title: 'Amigo Secreto de Navidad',
+        updatedAt: new Date().toISOString(),
+        participants: INITIAL_PARTICIPANTS.map(p => ({ ...p, wishes: [] })),
+        reservations: {}, // { [wishId]: { byId, at } }
+        messages: [
+          {
+            id: 'msg_bienvenida',
+            author: 'Organizador',
+            text: '¡Bienvenidos familia! Aquí cada uno puede escribir sus deseos de Navidad con foto o enlace para que sea muy fácil encontrar el regalo perfecto. 🎄✨',
+            createdAt: new Date().toISOString()
+          }
+        ]
+      };
+    }
+
+    const state = {
+      data: defaultWallData(),
+      activeUserId: localStorage.getItem(LS_ACTIVE_USER) || '',
+      filterPersonId: 'all',
+      search: '',
+      fontSize: localStorage.getItem(LS_PREF_FONT) || '16',
+      highContrast: localStorage.getItem(LS_PREF_HC) === '1',
+      snowEnabled: localStorage.getItem(LS_PREF_SNOW) === '1',
+      syncMode: 'local', // 'cloud' | 'syncing' | 'local'
+      draftImageDataUrl: '', // Foto subida pendiente de publicar
+      draftImageUrl: ''      // URL de imagen pendiente de publicar
+    };
+
+    /* Cliente Supabase */
+    let sbClient = null;
+    let sbChannel = null;
+    let sbRefreshTimer = null;
+
+    /* =====================================================================
+       UTILIDADES
+       ===================================================================== */
+    function esc(s) {
+      if (s === null || s === undefined) return '';
+      return String(s)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function normalizeUrl(raw) {
+      if (!raw) return '';
+      let t = String(raw).trim();
+      if (!t) return '';
+      if (!/^https?:\/\//i.test(t) && /^www\./i.test(t)) {
+        t = 'https://' + t;
+      }
+      if (!/^https?:\/\//i.test(t) && /^data:image\//i.test(t)) {
+        return t;
+      }
+      return /^https?:\/\//i.test(t) ? t : '';
+    }
+
+    function safeWebUrl(raw) {
+      if (!raw) return '';
+      let t = String(raw).trim();
+      if (!t) return '';
+      if (!/^https?:\/\//i.test(t) && /^[a-z0-9.-]+\.[a-z]{2,}/i.test(t)) {
+        t = 'https://' + t;
+      }
+      return /^https?:\/\//i.test(t) ? t : '';
+    }
+
+    function genId(prefix) {
+      return prefix + '_' + Math.random().toString(36).slice(2, 8) + '_' + Date.now().toString(36).slice(-4);
+    }
+
+    function getInitials(name) {
+      const parts = String(name || '?').trim().split(/\s+/);
+      if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+      return parts[0].slice(0, 2).toUpperCase();
+    }
+
+    function getParticipant(id) {
+      return (state.data.participants || []).find(p => p.id === id) || null;
+    }
+
+    function getActiveUser() {
+      return getParticipant(state.activeUserId);
+    }
+
+    function formatDisplayName(p) {
+      if (!p) return '';
+      return p.alias && p.alias.trim() && p.alias.trim().toLowerCase() !== p.name.trim().toLowerCase()
+        ? `${p.name} (${p.alias})`
+        : p.name;
+    }
+
+    function formatDateTime(iso) {
+      if (!iso) return '';
+      try {
+        return new Date(iso).toLocaleDateString('es-PE', {
+          day: 'numeric',
+          month: 'short',
+          hour: '2-digit',
+          minute: '2-digit'
+        });
+      } catch {
+        return '';
+      }
+    }
+
+    function copyText(text, okMsg = '¡Copiado con éxito!') {
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(
+          () => toast(okMsg, 'success'),
+          () => fallbackCopy(text, okMsg)
+        );
+      } else {
+        fallbackCopy(text, okMsg);
+      }
+    }
+
+    function fallbackCopy(text, okMsg) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        toast(okMsg, 'success');
+      } catch {
+        toast('No se pudo copiar. Selecciónalo y cópialo manualmente.', 'error');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function toast(message, type = 'info') {
+      const root = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const styles = {
+        success: 'bg-pine text-white border-pine',
+        error: 'bg-santa text-white border-santa',
+        info: 'bg-ink text-white border-ink'
+      };
+      el.className = 'pointer-events-auto rounded-2xl border-2 px-5 py-3.5 text-sm font-bold shadow-modal flex items-center gap-3 animate-pop ' + (styles[type] || styles.info);
+      el.innerHTML = '<span class="text-base">' + (type === 'success' ? '✓' : type === 'error' ? '!' : 'i') + '</span><span>' + esc(message) + '</span>';
+      root.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => el.remove(), 260);
+      }, 3600);
+    }
+
+    /* Comprimir imagen subida desde celular o PC para que sea liviana */
+    function compressImageFile(file, maxSize = 680, quality = 0.72) {
+      return new Promise((resolve, reject) => {
+        if (!file || !file.type.startsWith('image/')) {
+          reject(new Error('El archivo elegido no es una imagen.'));
+          return;
+        }
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('No se pudo leer la foto.'));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('No se pudo abrir la imagen.'));
+          img.onload = () => {
+            let w = img.width;
+            let h = img.height;
+            if (w > maxSize || h > maxSize) {
+              if (w > h) {
+                h = Math.round((h * maxSize) / w);
+                w = maxSize;
+              } else {
+                w = Math.round((w * maxSize) / h);
+                h = maxSize;
+              }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, w, h);
+            ctx.drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    /* =====================================================================
+       ALMACENAMIENTO (SUPABASE EN VIVO + RESPALDO LOCALSTORAGE)
+       ===================================================================== */
+    function loadLocalData() {
+      try {
+        const raw = localStorage.getItem(LS_DATA_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.participants)) {
+          parsed.reservations = parsed.reservations || {};
+          parsed.messages = parsed.messages || [];
+          return parsed;
+        }
+      } catch (e) {
+        console.warn('Error leyendo datos locales:', e);
+      }
+      return null;
+    }
+
+    function saveLocalData(data) {
+      try {
+        localStorage.setItem(LS_DATA_KEY, JSON.stringify(data));
+      } catch (e) {
+        console.warn('Sin espacio en localStorage:', e);
+      }
+    }
+
+    function updateSyncBadge() {
+      const el = document.getElementById('sync-badge');
+      if (!el) return;
+      if (state.syncMode === 'cloud') {
+        el.innerHTML = '🟢 En vivo para toda la familia · Compartir';
+        el.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-pine-light text-pine border border-pine/30 hover:bg-emerald-100 cursor-pointer transition';
+      } else if (state.syncMode === 'syncing') {
+        el.innerHTML = '⏳ Sincronizando...';
+        el.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-gold-light text-gold border border-gold-border';
+      } else {
+        el.innerHTML = '💾 Sin conexión · Guardado localmente';
+        el.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-gold-light text-gold border border-gold-border hover:bg-amber-100 cursor-pointer transition';
+      }
+    }
+
+    function buildStateFromRows(participantsRows, wishesRows, messagesRows) {
+      const wishesByPerson = {};
+      const reservations = {};
+
+      for (const w of (wishesRows || [])) {
+        if (!wishesByPerson[w.participant_id]) wishesByPerson[w.participant_id] = [];
+        wishesByPerson[w.participant_id].push({
+          id: w.id,
+          title: w.title,
+          details: w.details || '',
+          price: w.price || '',
+          link: w.link || '',
+          image: w.image || '',
+          createdAt: w.created_at
+        });
+        if (w.reserved_by_id) {
+          reservations[w.id] = { byId: w.reserved_by_id, at: w.reserved_at };
+        }
+      }
+
+      const participants = (participantsRows || []).map(p => ({
+        id: p.id,
+        name: p.name,
+        alias: p.alias || '',
+        secretFor: p.secret_for || '',
+        color: p.color || '#154734',
+        icon: p.icon || '🎁',
+        notes: p.notes || '',
+        isOfficial: !!p.is_official,
+        sortOrder: p.sort_order ?? 100,
+        wishes: wishesByPerson[p.id] || []
+      }));
+
+      const messages = (messagesRows || []).map(m => ({
+        id: m.id,
+        author: m.author,
+        text: m.text,
+        isPinned: !!m.is_pinned,
+        createdAt: m.created_at
+      }));
+
+      return {
+        title: 'Amigo Secreto de Navidad',
+        updatedAt: new Date().toISOString(),
+        participants,
+        reservations,
+        messages
+      };
+    }
+
+    async function fetchAllFromSupabase(fullRender = false) {
+      if (!sbClient) return false;
+      const [pRes, wRes, mRes] = await Promise.all([
+        sbClient.from('participants').select('*').order('sort_order', { ascending: true }).order('created_at', { ascending: true }),
+        sbClient.from('wishes').select('*').order('created_at', { ascending: false }),
+        sbClient.from('messages').select('*').order('created_at', { ascending: true })
+      ]);
+
+      if (pRes.error || wRes.error || mRes.error) {
+        console.warn('Error leyendo Supabase:', pRes.error || wRes.error || mRes.error);
+        state.syncMode = 'local';
+        updateSyncBadge();
+        return false;
+      }
+
+      state.data = buildStateFromRows(pRes.data, wRes.data, mRes.data);
+      saveLocalData(state.data);
+      state.syncMode = 'cloud';
+
+      if (state.activeUserId && !getParticipant(state.activeUserId)) {
+        state.activeUserId = '';
+        localStorage.removeItem(LS_ACTIVE_USER);
+      }
+
+      if (fullRender) {
+        render();
+      } else {
+        renderWallAndMessagesOnly();
+        updateSyncBadge();
+      }
+      return true;
+    }
+
+    function scheduleSupabaseRefresh() {
+      if (sbRefreshTimer) clearTimeout(sbRefreshTimer);
+      sbRefreshTimer = setTimeout(() => {
+        fetchAllFromSupabase(false);
+      }, 220);
+    }
+
+    function subscribeSupabaseRealtime() {
+      if (!sbClient) return;
+      if (sbChannel) {
+        try { sbClient.removeChannel(sbChannel); } catch {}
+      }
+      sbChannel = sbClient
+        .channel('muro-navidad-realtime')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'participants' }, scheduleSupabaseRefresh)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'wishes' }, scheduleSupabaseRefresh)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, scheduleSupabaseRefresh)
+        .subscribe((status) => {
+          if (status === 'SUBSCRIBED') {
+            state.syncMode = 'cloud';
+            updateSyncBadge();
+          }
+        });
+    }
+
+    async function initSupabase() {
+      if (!window.supabase || typeof window.supabase.createClient !== 'function') {
+        state.syncMode = 'local';
+        updateSyncBadge();
+        return false;
+      }
+      try {
+        state.syncMode = 'syncing';
+        updateSyncBadge();
+        sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+        const ok = await fetchAllFromSupabase(true);
+        if (ok) {
+          subscribeSupabaseRealtime();
+        }
+        return ok;
+      } catch (err) {
+        console.warn('No se pudo conectar con Supabase:', err);
+        state.syncMode = 'local';
+        updateSyncBadge();
+        return false;
+      }
+    }
+
+    async function runDbWrite(fn, failMsg) {
+      saveLocalData(state.data);
+      if (!sbClient) return true;
+      state.syncMode = 'syncing';
+      updateSyncBadge();
+      try {
+        const { error } = await fn(sbClient);
+        if (error) throw error;
+        state.syncMode = 'cloud';
+        updateSyncBadge();
+        return true;
+      } catch (err) {
+        console.warn('Error guardando en Supabase:', err);
+        state.syncMode = 'local';
+        updateSyncBadge();
+        toast(failMsg || 'No se pudo guardar en línea. Revisa tu conexión a internet.', 'error');
+        return false;
+      }
+    }
+
+    /* =====================================================================
+       ACCESIBILIDAD Y NIEVE DECORATIVA
+       ===================================================================== */
+    function applyA11yPrefs() {
+      document.documentElement.style.setProperty('--base-font-size', state.fontSize + 'px');
+      document.body.classList.toggle('high-contrast', state.highContrast);
+      applySnowState();
+    }
+
+    function setFontSize(sizeId) {
+      state.fontSize = sizeId;
+      localStorage.setItem(LS_PREF_FONT, sizeId);
+      applyA11yPrefs();
+      render();
+    }
+
+    function toggleHighContrast() {
+      state.highContrast = !state.highContrast;
+      localStorage.setItem(LS_PREF_HC, state.highContrast ? '1' : '0');
+      applyA11yPrefs();
+      render();
+    }
+
+    function toggleSnow() {
+      state.snowEnabled = !state.snowEnabled;
+      localStorage.setItem(LS_PREF_SNOW, state.snowEnabled ? '1' : '0');
+      applySnowState();
+      render();
+    }
+
+    const snowCanvas = document.getElementById('snow-canvas');
+    const snowCtx = snowCanvas.getContext('2d');
+    let flakes = [];
+    let snowRaf = null;
+
+    function resizeSnow() {
+      snowCanvas.width = window.innerWidth;
+      snowCanvas.height = window.innerHeight;
+    }
+
+    function stepSnow() {
+      if (!state.snowEnabled) {
+        snowCtx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
+        snowRaf = null;
+        return;
+      }
+      snowCtx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
+      snowCtx.fillStyle = 'rgba(200, 165, 95, 0.35)';
+      snowCtx.beginPath();
+      for (const f of flakes) {
+        snowCtx.moveTo(f.x, f.y);
+        snowCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        f.y += f.s;
+        f.x += f.d;
+        if (f.y > snowCanvas.height + 8) {
+          f.y = -8;
+          f.x = Math.random() * snowCanvas.width;
+        }
+        if (f.x > snowCanvas.width + 8) f.x = -8;
+        if (f.x < -8) f.x = snowCanvas.width + 8;
+      }
+      snowCtx.fill();
+      snowRaf = requestAnimationFrame(stepSnow);
+    }
+
+    function applySnowState() {
+      if (state.snowEnabled) {
+        resizeSnow();
+        if (!flakes.length) {
+          flakes = Array.from({ length: 34 }, () => ({
+            x: Math.random() * window.innerWidth,
+            y: Math.random() * window.innerHeight,
+            r: Math.random() * 2.6 + 1.4,
+            s: Math.random() * 0.55 + 0.25,
+            d: Math.random() * 0.35 - 0.175
+          }));
+        }
+        snowCanvas.classList.add('active');
+        if (!snowRaf) stepSnow();
+      } else {
+        snowCanvas.classList.remove('active');
+      }
+    }
+    window.addEventListener('resize', resizeSnow);
+
+    /* Dictado por voz en español */
+    function startVoiceDictation(targetInput) {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        toast('Tu navegador no tiene dictado por voz. Puedes escribir con el teclado.', 'info');
+        return;
+      }
+      try {
+        const rec = new SR();
+        rec.lang = 'es-PE';
+        rec.interimResults = false;
+        rec.maxAlternatives = 1;
+        toast('🎤 Escuchando... habla despacio y claro.', 'info');
+        rec.onresult = (event) => {
+          const text = event.results && event.results[0] && event.results[0][0]
+            ? event.results[0][0].transcript
+            : '';
+          if (text && targetInput) {
+            targetInput.value = targetInput.value ? targetInput.value.trim() + ' ' + text : text;
+            targetInput.dispatchEvent(new Event('input', { bubbles: true }));
+            toast('¡Texto escrito con tu voz!', 'success');
+          }
+        };
+        rec.onerror = () => toast('No se pudo escuchar bien. Intenta nuevamente.', 'error');
+        rec.start();
+      } catch {
+        toast('No se pudo usar el micrófono en este equipo.', 'error');
+      }
+    }
+
+    /* =====================================================================
+       MODALES
+       ===================================================================== */
+    const modalRoot = document.getElementById('modal-root');
+
+    function openModal(html, maxWidth = 'max-w-xl') {
+      modalRoot.innerHTML =
+        '<div class="relative w-full ' + maxWidth + ' max-h-[92vh] overflow-y-auto rounded-3xl bg-surface border-2 border-warm shadow-modal animate-pop overflow-hidden">' +
+          '<div class="candy-stripe-thin"></div>' +
+          html +
+        '</div>';
+      modalRoot.classList.remove('hidden');
+      modalRoot.classList.add('flex');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeModal() {
+      modalRoot.classList.add('hidden');
+      modalRoot.classList.remove('flex');
+      modalRoot.innerHTML = '';
+      document.body.style.overflow = '';
+    }
+
+    modalRoot.addEventListener('click', (e) => {
+      if (e.target === modalRoot) closeModal();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !modalRoot.classList.contains('hidden')) closeModal();
+    });
+
+    function openConfirmModal({ title, message, confirmText = 'Confirmar', danger = false, onConfirm }) {
+      openModal(
+        '<div class="p-6 sm:p-7 space-y-4">' +
+          '<h3 class="font-display text-2xl font-bold text-ink">' + esc(title) + '</h3>' +
+          '<p class="text-sm text-muted leading-relaxed">' + esc(message) + '</p>' +
+          '<div class="pt-2 flex flex-wrap justify-end gap-3">' +
+            '<button data-close class="touch-btn px-5 rounded-xl border-2 border-warm text-sm font-bold text-ink hover:bg-snow">Cancelar</button>' +
+            '<button data-confirm class="touch-btn px-6 rounded-xl text-sm font-bold text-white ' + (danger ? 'bg-santa hover:bg-santa-hover' : 'bg-pine hover:bg-pine-hover') + '">' + esc(confirmText) + '</button>' +
+          '</div>' +
+        '</div>',
+        'max-w-md'
+      );
+      modalRoot.querySelector('[data-close]').onclick = closeModal;
+      modalRoot.querySelector('[data-confirm]').onclick = () => {
+        closeModal();
+        onConfirm();
+      };
+    }
+
+    function openImageLightbox(src, title) {
+      openModal(
+        '<div class="p-4 sm:p-6 space-y-4">' +
+          '<div class="flex items-start justify-between gap-3">' +
+            '<h3 class="font-display text-xl font-bold text-ink">' + esc(title || 'Imagen del deseo') + '</h3>' +
+            '<button data-close class="touch-btn px-3.5 rounded-xl border-2 border-warm text-sm font-bold hover:bg-snow shrink-0">Cerrar ✕</button>' +
+          '</div>' +
+          '<div class="bg-snow rounded-2xl border border-warm p-2 flex items-center justify-center">' +
+            '<img src="' + esc(src) + '" alt="' + esc(title || 'Foto de referencia') + '" class="max-h-[68vh] w-auto rounded-xl object-contain" />' +
+          '</div>' +
+        '</div>',
+        'max-w-2xl'
+      );
+      modalRoot.querySelector('[data-close]').onclick = closeModal;
+    }
+
+    function openHowItWorksModal() {
+      openModal(
+        '<div class="p-6 sm:p-8 space-y-5">' +
+          '<div class="flex items-start justify-between gap-4">' +
+            '<div>' +
+              '<h2 class="font-display text-2xl sm:text-3xl font-bold text-ink">¿Cómo usar esta página?</h2>' +
+              '<p class="text-sm text-muted mt-1">Es muy fácil, pensada para toda la familia.</p>' +
+            '</div>' +
+            '<button data-close class="touch-btn px-3.5 rounded-xl border-2 border-warm text-sm font-bold hover:bg-snow">Cerrar ✕</button>' +
+          '</div>' +
+          '<div class="space-y-3.5">' +
+            '<div class="flex gap-4 items-start p-4 rounded-2xl bg-snow border-2 border-warm">' +
+              '<div class="w-11 h-11 rounded-2xl bg-pine text-white font-display text-xl font-bold flex items-center justify-center shrink-0">1</div>' +
+              '<div><h3 class="font-bold text-base text-ink">Toca tu nombre (o regístrate)</h3><p class="text-sm text-muted mt-1">En el recuadro de arriba presiona tu botón con tu nombre. Si no estás en la lista, toca <strong>"+ Registrar otro nombre o alias"</strong>.</p></div>' +
+            '</div>' +
+            '<div class="flex gap-4 items-start p-4 rounded-2xl bg-snow border-2 border-warm">' +
+              '<div class="w-11 h-11 rounded-2xl bg-santa text-white font-display text-xl font-bold flex items-center justify-center shrink-0">2</div>' +
+              '<div><h3 class="font-bold text-base text-ink">Anota lo que te gustaría recibir</h3><p class="text-sm text-muted mt-1">Escribe el regalo que deseas. También puedes <strong>subir una foto</strong> desde tu celular o pegar un <strong>enlace (link)</strong> para que sea fácil encontrarlo. Si prefieres, usa el botón <strong>🎤 Dictar</strong>.</p></div>' +
+            '</div>' +
+            '<div class="flex gap-4 items-start p-4 rounded-2xl bg-snow border-2 border-warm">' +
+              '<div class="w-11 h-11 rounded-2xl bg-gold text-white font-display text-xl font-bold flex items-center justify-center shrink-0">3</div>' +
+              '<div><h3 class="font-bold text-base text-ink">Mira el muro de tu familia</h3><p class="text-sm text-muted mt-1">Baja para ver todas las listas de deseos. Si eliges un regalo para comprar, puedes tocar <strong>"Yo le regalo esto"</strong> para apartarlo en secreto.</p></div>' +
+            '</div>' +
+          '</div>' +
+          '<button data-close class="touch-btn w-full rounded-2xl bg-pine hover:bg-pine-hover text-white font-bold text-base">¡Entendido, empezar!</button>' +
+        '</div>',
+        'max-w-xl'
+      );
+      modalRoot.querySelectorAll('[data-close]').forEach(b => b.onclick = closeModal);
+    }
+
+    function openCloudHelpModal() {
+      const isCloud = state.syncMode === 'cloud';
+      openModal(
+        '<div class="p-6 sm:p-7 space-y-4">' +
+          '<div class="flex items-start justify-between gap-3">' +
+            '<h3 class="font-display text-2xl font-bold text-ink">Sincronización en vivo</h3>' +
+            '<button data-close class="touch-btn px-3.5 rounded-xl border-2 border-warm text-sm font-bold hover:bg-snow">Cerrar ✕</button>' +
+          '</div>' +
+          (isCloud
+            ? '<div class="p-4 rounded-2xl bg-pine-light border-2 border-pine/30 text-sm text-pine font-semibold">🟢 ¡Conectado en tiempo real con Supabase! Todo deseo, foto, reserva o mensaje que alguien agregue se verá al instante en todos los dispositivos.</div>'
+            : '<div class="p-4 rounded-2xl bg-gold-light border-2 border-gold-border text-sm text-ink">💾 Ahora mismo no hay conexión a internet o al servidor. Los cambios quedan guardados en este dispositivo.</div>') +
+          '<p class="text-sm text-muted leading-relaxed">Para compartir este archivo como un enlace público en WhatsApp, puedes subir <strong>index.html</strong> gratis a <strong>Netlify Drop</strong> (app.netlify.com/drop), <strong>GitHub Pages</strong> o <strong>Vercel</strong>. Ya no necesitas configurar ninguna base de datos: Supabase ya está conectado.</p>' +
+          '<button data-close class="touch-btn w-full rounded-2xl bg-pine hover:bg-pine-hover text-white font-bold text-sm">Entendido</button>' +
+        '</div>',
+        'max-w-lg'
+      );
+      modalRoot.querySelectorAll('[data-close]').forEach(b => b.onclick = closeModal);
+    }
+
+    function openSecretPeekModal(person) {
+      if (!person || !person.secretFor) {
+        toast('Esta persona no tiene un amigo secreto asignado todavía.', 'info');
+        return;
+      }
+      openModal(
+        '<div class="p-6 sm:p-7 space-y-4 text-center">' +
+          '<div class="text-5xl">🤫</div>' +
+          '<h3 class="font-display text-2xl font-bold text-ink">Consulta privada de ' + esc(person.name) + '</h3>' +
+          '<p class="text-sm text-muted">Asegúrate de que nadie más esté mirando tu pantalla antes de revelar a quién le regalas.</p>' +
+          '<div id="secret-reveal-box" class="py-4">' +
+            '<button id="btn-reveal-secret" class="touch-btn px-7 rounded-2xl bg-santa hover:bg-santa-hover text-white font-bold text-base shadow-soft">🎁 Sí, soy ' + esc(person.name) + '. Mostrar a quién le regalo</button>' +
+          '</div>' +
+          '<button data-close class="touch-btn px-5 rounded-xl border-2 border-warm text-sm font-bold text-ink hover:bg-snow">Cerrar</button>' +
+        '</div>',
+        'max-w-md'
+      );
+      modalRoot.querySelector('[data-close]').onclick = closeModal;
+      modalRoot.querySelector('#btn-reveal-secret').onclick = () => {
+        const box = modalRoot.querySelector('#secret-reveal-box');
+        box.innerHTML =
+          '<div class="rounded-2xl border-2 border-gold bg-gold-light p-6 space-y-2 animate-pop">' +
+            '<div class="text-xs font-bold uppercase tracking-widest text-gold">Te toca dar regalo a:</div>' +
+            '<div class="font-display text-3xl sm:text-4xl font-bold text-ink">' + esc(person.secretFor) + '</div>' +
+            '<p class="text-xs text-muted pt-1">¡Guarda el secreto hasta Navidad! 🎄</p>' +
+          '</div>';
+      };
+    }
+
+    function openAddPersonModal() {
+      openModal(
+        '<form id="form-new-person" class="p-6 sm:p-7 space-y-4">' +
+          '<div class="flex items-start justify-between gap-3">' +
+            '<h3 class="font-display text-2xl font-bold text-ink">Registrar nombre o alias</h3>' +
+            '<button type="button" data-close class="touch-btn px-3 rounded-xl border-2 border-warm text-sm font-bold hover:bg-snow">✕</button>' +
+          '</div>' +
+          '<p class="text-sm text-muted">Escribe tu nombre o cómo te conoce la familia.</p>' +
+          '<div>' +
+            '<label class="block text-sm font-bold text-ink mb-1">Tu nombre *</label>' +
+            '<input name="name" required maxlength="60" placeholder="Ej. Tío Pedro o Prima Ana" class="touch-input w-full px-4 rounded-xl bg-snow border-2 border-warm text-ink font-semibold" />' +
+          '</div>' +
+          '<div>' +
+            '<label class="block text-sm font-bold text-ink mb-1">Alias o apodo (opcional)</label>' +
+            '<input name="alias" maxlength="40" placeholder="Ej. Pedrito, Anita..." class="touch-input w-full px-4 rounded-xl bg-snow border-2 border-warm text-ink" />' +
+          '</div>' +
+          '<div>' +
+            '<label class="block text-sm font-bold text-ink mb-1">Tallas, gustos o cosas que prefieres evitar (opcional)</label>' +
+            '<textarea name="notes" rows="2" placeholder="Ej. Talla M, calzado 39. Sin perfumes fuertes." class="w-full p-3.5 rounded-xl bg-snow border-2 border-warm text-sm"></textarea>' +
+          '</div>' +
+          '<div class="flex justify-end gap-3 pt-2">' +
+            '<button type="button" data-close class="touch-btn px-5 rounded-xl border-2 border-warm text-sm font-bold hover:bg-snow">Cancelar</button>' +
+            '<button type="submit" class="touch-btn px-6 rounded-xl bg-pine hover:bg-pine-hover text-white text-sm font-bold">Registrar y empezar</button>' +
+          '</div>' +
+        '</form>',
+        'max-w-lg'
+      );
+      modalRoot.querySelectorAll('[data-close]').forEach(b => b.onclick = closeModal);
+      modalRoot.querySelector('#form-new-person').onsubmit = async (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const name = fd.get('name').trim();
+        if (!name) return;
+        const idx = state.data.participants.length;
+        const np = {
+          id: genId('p'),
+          name,
+          alias: fd.get('alias').trim(),
+          secretFor: '',
+          color: FESTIVE_COLORS[idx % FESTIVE_COLORS.length],
+          icon: FESTIVE_ICONS[idx % FESTIVE_ICONS.length],
+          notes: fd.get('notes').trim(),
+          isOfficial: false,
+          sortOrder: 100 + idx,
+          wishes: []
+        };
+        state.data.participants.push(np);
+        state.activeUserId = np.id;
+        localStorage.setItem(LS_ACTIVE_USER, np.id);
+        closeModal();
+        render();
+        await runDbWrite((sb) => sb.from('participants').insert({
+          id: np.id,
+          name: np.name,
+          alias: np.alias,
+          secret_for: '',
+          color: np.color,
+          icon: np.icon,
+          notes: np.notes,
+          is_official: false,
+          sort_order: np.sortOrder
+        }), 'No se pudo registrar en línea.');
+        toast('¡Bienvenido/a, ' + np.name + '! Ya puedes anotar tus deseos.', 'success');
+        document.getElementById('write-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      };
+    }
+
+    function openEditPersonModal(person) {
+      if (!person) return;
+      openModal(
+        '<form id="form-edit-person" class="p-6 sm:p-7 space-y-4">' +
+          '<div class="flex items-start justify-between gap-3">' +
+            '<h3 class="font-display text-2xl font-bold text-ink">Editar datos de ' + esc(person.name) + '</h3>' +
+            '<button type="button" data-close class="touch-btn px-3 rounded-xl border-2 border-warm text-sm font-bold hover:bg-snow">✕</button>' +
+          '</div>' +
+          '<div>' +
+            '<label class="block text-sm font-bold text-ink mb-1">Nombre *</label>' +
+            '<input name="name" required maxlength="60" value="' + esc(person.name) + '" class="touch-input w-full px-4 rounded-xl bg-snow border-2 border-warm font-semibold" />' +
+          '</div>' +
+          '<div>' +
+            '<label class="block text-sm font-bold text-ink mb-1">Alias o apodo (opcional)</label>' +
+            '<input name="alias" maxlength="40" value="' + esc(person.alias || '') + '" placeholder="Ej. Luisito, Mamá..." class="touch-input w-full px-4 rounded-xl bg-snow border-2 border-warm" />' +
+          '</div>' +
+          '<div>' +
+            '<div class="flex items-center justify-between gap-2 mb-1">' +
+              '<label class="text-sm font-bold text-ink">Tallas, gustos o cosas que prefieres NO recibir</label>' +
+              '<button type="button" id="btn-voice-edit-notes" class="px-3 py-1 rounded-xl bg-pine-light text-pine border border-pine/30 text-xs font-bold">🎤 Dictar</button>' +
+            '</div>' +
+            '<textarea id="edit-person-notes" name="notes" rows="3" placeholder="Ej. Talla L, calzado 41. Nada con azúcar ni perfumes fuertes." class="w-full p-3.5 rounded-xl bg-snow border-2 border-warm text-sm">' + esc(person.notes || '') + '</textarea>' +
+          '</div>' +
+          '<div class="flex flex-wrap justify-between gap-3 pt-2">' +
+            (!INITIAL_PARTICIPANTS.some(x => x.id === person.id)
+              ? '<button type="button" id="btn-delete-person" class="touch-btn px-4 rounded-xl bg-santa-light border-2 border-santa-border text-santa text-sm font-bold">Eliminar persona</button>'
+              : '<span></span>') +
+            '<div class="flex gap-2">' +
+              '<button type="button" data-close class="touch-btn px-5 rounded-xl border-2 border-warm text-sm font-bold hover:bg-snow">Cancelar</button>' +
+              '<button type="submit" class="touch-btn px-6 rounded-xl bg-pine hover:bg-pine-hover text-white text-sm font-bold">Guardar cambios</button>' +
+            '</div>' +
+          '</div>' +
+        '</form>',
+        'max-w-lg'
+      );
+      modalRoot.querySelectorAll('[data-close]').forEach(b => b.onclick = closeModal);
+      modalRoot.querySelector('#btn-voice-edit-notes').onclick = () => startVoiceDictation(document.getElementById('edit-person-notes'));
+      modalRoot.querySelector('#btn-delete-person')?.addEventListener('click', () => {
+        openConfirmModal({
+          title: 'Eliminar a ' + person.name,
+          message: 'Se eliminará su nombre y los deseos que haya registrado. ¿Deseas continuar?',
+          confirmText: 'Sí, eliminar',
+          danger: true,
+          onConfirm: async () => {
+            state.data.participants = state.data.participants.filter(x => x.id !== person.id);
+            if (state.activeUserId === person.id) state.activeUserId = '';
+            if (state.filterPersonId === person.id) state.filterPersonId = 'all';
+            render();
+            await runDbWrite((sb) => sb.from('participants').delete().eq('id', person.id), 'No se pudo eliminar en línea.');
+            toast('Persona eliminada del muro', 'info');
+          }
+        });
+      });
+      modalRoot.querySelector('#form-edit-person').onsubmit = async (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        person.name = fd.get('name').trim() || person.name;
+        person.alias = fd.get('alias').trim();
+        person.notes = fd.get('notes').trim();
+        closeModal();
+        render();
+        await runDbWrite((sb) => sb.from('participants').update({
+          name: person.name,
+          alias: person.alias,
+          notes: person.notes
+        }).eq('id', person.id), 'No se pudieron guardar los cambios en línea.');
+        toast('Datos actualizados', 'success');
+      };
+    }
+
+    function openEditWishModal(person, wish) {
+      if (!person || !wish) return;
+      let modalImgData = wish.image && wish.image.startsWith('data:image/') ? wish.image : '';
+      let modalImgUrl = wish.image && !wish.image.startsWith('data:image/') ? wish.image : '';
+
+      openModal(
+        '<form id="form-edit-wish" class="p-6 sm:p-7 space-y-4">' +
+          '<div class="flex items-start justify-between gap-3">' +
+            '<h3 class="font-display text-2xl font-bold text-ink">Editar deseo de ' + esc(person.name) + '</h3>' +
+            '<button type="button" data-close class="touch-btn px-3 rounded-xl border-2 border-warm text-sm font-bold hover:bg-snow">✕</button>' +
+          '</div>' +
+          '<div>' +
+            '<div class="flex items-center justify-between gap-2 mb-1">' +
+              '<label class="text-sm font-bold text-ink">¿Qué regalo deseas? *</label>' +
+              '<button type="button" id="btn-voice-mwish" class="px-3 py-1 rounded-xl bg-pine-light text-pine border border-pine/30 text-xs font-bold">🎤 Dictar</button>' +
+            '</div>' +
+            '<input id="mwish-title" name="title" required value="' + esc(wish.title) + '" class="touch-input w-full px-4 rounded-xl bg-snow border-2 border-warm font-semibold" />' +
+          '</div>' +
+          '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">' +
+            '<div>' +
+              '<label class="block text-sm font-bold text-ink mb-1">Detalles (talla, color...)</label>' +
+              '<input name="details" value="' + esc(wish.details || '') + '" placeholder="Ej. Talla M, color azul" class="touch-input w-full px-4 rounded-xl bg-snow border-2 border-warm text-sm" />' +
+            '</div>' +
+            '<div>' +
+              '<label class="block text-sm font-bold text-ink mb-1">Precio aprox. (opcional)</label>' +
+              '<input name="price" value="' + esc(wish.price || '') + '" placeholder="Ej. S/ 60" class="touch-input w-full px-4 rounded-xl bg-snow border-2 border-warm text-sm" />' +
+            '</div>' +
+          '</div>' +
+          '<div>' +
+            '<label class="block text-sm font-bold text-ink mb-1">Enlace URL de tienda o búsqueda (opcional)</label>' +
+            '<input name="link" value="' + esc(wish.link || '') + '" placeholder="https://..." class="touch-input w-full px-4 rounded-xl bg-snow border-2 border-warm text-sm" />' +
+          '</div>' +
+          '<div class="p-4 rounded-2xl bg-snow border-2 border-warm space-y-3">' +
+            '<div class="text-sm font-bold text-ink">📷 Imagen referencial (opcional)</div>' +
+            '<div class="flex flex-wrap gap-2.5">' +
+              '<label class="touch-btn px-4 rounded-xl bg-surface border-2 border-pine text-pine text-sm font-bold inline-flex items-center gap-2 cursor-pointer hover:bg-pine-light">' +
+                '📁 Subir foto desde mi equipo' +
+                '<input id="mwish-file" type="file" accept="image/*" class="hidden" />' +
+              '</label>' +
+              '<button type="button" id="mwish-clear-img" class="touch-btn px-4 rounded-xl border-2 border-warm text-sm font-bold text-santa hover:bg-santa-light">Quitar imagen</button>' +
+            '</div>' +
+            '<input id="mwish-imgurl" type="text" value="' + esc(modalImgUrl) + '" placeholder="O pega aquí el enlace de una imagen (https://...)" class="touch-input w-full px-4 rounded-xl bg-surface border border-warm text-sm" />' +
+            '<div id="mwish-img-preview" class="' + (wish.image ? '' : 'hidden') + ' pt-1">' +
+              (wish.image ? '<img src="' + esc(wish.image) + '" class="max-h-40 rounded-xl border border-warm object-contain bg-white" />' : '') +
+            '</div>' +
+          '</div>' +
+          '<div class="flex justify-end gap-3 pt-2">' +
+            '<button type="button" data-close class="touch-btn px-5 rounded-xl border-2 border-warm text-sm font-bold hover:bg-snow">Cancelar</button>' +
+            '<button type="submit" class="touch-btn px-6 rounded-xl bg-pine hover:bg-pine-hover text-white text-sm font-bold">Guardar deseo</button>' +
+          '</div>' +
+        '</form>',
+        'max-w-lg'
+      );
+
+      const previewEl = modalRoot.querySelector('#mwish-img-preview');
+      const urlInput = modalRoot.querySelector('#mwish-imgurl');
+
+      function refreshPreview() {
+        const src = modalImgData || normalizeUrl(modalImgUrl);
+        if (src) {
+          previewEl.classList.remove('hidden');
+          previewEl.innerHTML = '<img src="' + esc(src) + '" alt="Vista previa" class="max-h-40 rounded-xl border border-warm object-contain bg-white" />';
+        } else {
+          previewEl.classList.add('hidden');
+          previewEl.innerHTML = '';
+        }
+      }
+
+      modalRoot.querySelectorAll('[data-close]').forEach(b => b.onclick = closeModal);
+      modalRoot.querySelector('#btn-voice-mwish').onclick = () => startVoiceDictation(document.getElementById('mwish-title'));
+      modalRoot.querySelector('#mwish-file').onchange = async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        try {
+          modalImgData = await compressImageFile(file);
+          modalImgUrl = '';
+          urlInput.value = '';
+          refreshPreview();
+          toast('Foto cargada correctamente', 'success');
+        } catch (err) {
+          toast(err.message || 'No se pudo cargar la foto.', 'error');
+        }
+      };
+      urlInput.oninput = (e) => {
+        modalImgUrl = e.target.value.trim();
+        if (modalImgUrl) modalImgData = '';
+        refreshPreview();
+      };
+      modalRoot.querySelector('#mwish-clear-img').onclick = () => {
+        modalImgData = '';
+        modalImgUrl = '';
+        urlInput.value = '';
+        refreshPreview();
+      };
+      modalRoot.querySelector('#form-edit-wish').onsubmit = async (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const imgVal = modalImgData || normalizeUrl(modalImgUrl);
+        if (imgVal.length > 590000) {
+          toast('La foto es muy pesada. Elige una más pequeña o pega un enlace de imagen.', 'error');
+          return;
+        }
+        wish.title = fd.get('title').trim();
+        wish.details = fd.get('details').trim();
+        wish.price = fd.get('price').trim();
+        wish.link = safeWebUrl(fd.get('link').trim());
+        wish.image = imgVal;
+        closeModal();
+        render();
+        await runDbWrite((sb) => sb.from('wishes').update({
+          title: wish.title,
+          details: wish.details,
+          price: wish.price,
+          link: wish.link,
+          image: wish.image
+        }).eq('id', wish.id), 'No se pudo actualizar el deseo en línea.');
+        toast('¡Deseo actualizado!', 'success');
+      };
+    }
+
+    /* =====================================================================
+       WHATSAPP & IMPRESIÓN EN LETRA GRANDE
+       ===================================================================== */
+    function buildWhatsAppList(p) {
+      let msg = '🎄 *Lista de deseos de ' + formatDisplayName(p) + '*\n(Amigo Secreto de Navidad)\n\n';
+      if (p.notes) msg += '📝 Notas / tallas / evitar: ' + p.notes + '\n\n';
+      if (p.wishes && p.wishes.length) {
+        msg += '*Deseos:*\n';
+        for (const w of p.wishes) {
+          msg += '🎁 ' + w.title;
+          if (w.price) msg += ' (' + w.price + ')';
+          if (w.details) msg += ' — ' + w.details;
+          if (w.link) msg += '\n   🔗 ' + w.link;
+          msg += '\n';
+        }
+      } else {
+        msg += 'Aún no ha agregado deseos.';
+      }
+      return msg.trim();
+    }
+
+    function printAllWishlists() {
+      const area = document.getElementById('print-area');
+      const cards = (state.data.participants || []).map(p => {
+        const wishesHtml = (p.wishes && p.wishes.length)
+          ? p.wishes.map(w =>
+              '<li style="margin-bottom:8px;">' +
+                '<strong>' + esc(w.title) + '</strong>' +
+                (w.price ? ' (' + esc(w.price) + ')' : '') +
+                (w.details ? ' — ' + esc(w.details) : '') +
+                (w.link ? '<br><span style="font-size:11px;color:#444;">Enlace: ' + esc(w.link) + '</span>' : '') +
+              '</li>'
+            ).join('')
+          : '<li style="color:#666;">Sin deseos registrados todavía</li>';
+
+        return '<div class="print-break" style="border:2px solid #154734;border-radius:10px;padding:14px;margin-bottom:14px;">' +
+          '<div style="font-family:Fraunces,Georgia,serif;font-size:19px;font-weight:700;color:#154734;">' + esc(formatDisplayName(p)) + '</div>' +
+          (p.notes ? '<div style="margin-top:6px;padding:6px 10px;background:#FDF4E1;border-radius:6px;font-size:13px;"><strong>Notas / evitar:</strong> ' + esc(p.notes) + '</div>' : '') +
+          '<ul style="margin:10px 0 0 20px;font-size:14px;">' + wishesHtml + '</ul>' +
+        '</div>';
+      }).join('');
+
+      area.innerHTML =
+        '<div style="border-bottom:4px solid #A81E24;padding-bottom:10px;margin-bottom:16px;">' +
+          '<h1 style="font-family:Fraunces,Georgia,serif;font-size:26px;margin:0;color:#154734;">🎄 Listas de Deseos · Amigo Secreto</h1>' +
+          '<p style="margin:4px 0 0;font-size:13px;color:#444;">Impreso en letra clara para toda la familia</p>' +
+        '</div>' +
+        cards;
+
+      window.print();
+    }
+
+    /* =====================================================================
+       RENDERIZADO DE LA INTERFAZ
+       ===================================================================== */
+    function renderTopBar() {
+      return (
+        '<header class="no-print sticky top-0 z-40 bg-surface border-b-2 border-warm shadow-sm">' +
+          '<div class="candy-stripe"></div>' +
+          '<div class="max-w-6xl mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2.5">' +
+            '<div class="flex items-center gap-2.5">' +
+              '<span class="w-10 h-10 rounded-xl bg-santa text-white flex items-center justify-center text-xl shadow-sm shrink-0">🎄</span>' +
+              '<div class="leading-tight">' +
+                '<div class="font-display font-bold text-base sm:text-lg text-ink">Muro de Deseos</div>' +
+                '<div class="text-xs text-muted font-medium">Amigo Secreto de Navidad</div>' +
+              '</div>' +
+            '</div>' +
+
+            '<div class="flex flex-wrap items-center gap-2">' +
+              '<div class="inline-flex items-center rounded-xl bg-snow p-1 border border-warm" role="group" aria-label="Tamaño de letra">' +
+                '<span class="text-xs font-bold text-muted px-2 hidden sm:inline">Letra:</span>' +
+                FONT_SIZES.map(fs =>
+                  '<button data-font-size="' + fs.id + '" class="px-2.5 py-1.5 rounded-lg text-xs font-bold transition ' +
+                    (state.fontSize === fs.id ? 'bg-pine text-white shadow-sm' : 'text-ink hover:bg-warm/50') +
+                  '">' + fs.label + '</button>'
+                ).join('') +
+              '</div>' +
+
+              '<button id="btn-hc" aria-pressed="' + state.highContrast + '" class="px-3 py-2 rounded-xl text-xs font-bold border transition ' +
+                (state.highContrast ? 'bg-ink text-white border-ink' : 'bg-surface text-ink border-warm hover:bg-snow') +
+              '">' + (state.highContrast ? '● Alto contraste' : '◐ Contraste') + '</button>' +
+
+              '<button id="btn-snow" aria-pressed="' + state.snowEnabled + '" class="px-3 py-2 rounded-xl text-xs font-bold border transition ' +
+                (state.snowEnabled ? 'bg-gold-light text-gold border-gold-border' : 'bg-surface text-ink border-warm hover:bg-snow') +
+              '">' + (state.snowEnabled ? '❄️ Pausar nieve' : '❄️ Nieve') + '</button>' +
+
+              '<button id="btn-print-top" class="px-3 py-2 rounded-xl text-xs font-bold border border-warm bg-surface text-ink hover:bg-snow transition">🖨️ Imprimir</button>' +
+
+              '<button id="btn-how" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-pine-light text-pine border border-pine/30 hover:bg-pine hover:text-white transition">❓ ¿Cómo usar?</button>' +
+            '</div>' +
+          '</div>' +
+        '</header>'
+      );
+    }
+
+    function renderHero() {
+      const totalWishes = state.data.participants.reduce((sum, p) => sum + ((p.wishes || []).length), 0);
+      return (
+        '<section class="bg-surface rounded-3xl border-2 border-warm shadow-soft overflow-hidden">' +
+          '<div class="p-6 sm:p-8 flex flex-col md:flex-row items-center justify-between gap-6 bg-gradient-to-br from-snow via-surface to-pine-light/40">' +
+            '<div class="space-y-3 text-center md:text-left max-w-2xl">' +
+              '<div class="flex flex-wrap items-center justify-center md:justify-start gap-2">' +
+                '<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-santa-light text-santa text-xs font-bold border border-santa-border">🎅 Feliz Navidad · En Familia</span>' +
+                '<button id="sync-badge" type="button" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold"></button>' +
+              '</div>' +
+              '<h1 class="font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-ink leading-tight">' +
+                'Nuestra lista de deseos de <span class="text-santa">Navidad</span>' +
+              '</h1>' +
+              '<p class="text-base text-muted leading-relaxed">' +
+                'Toca tu nombre, escribe lo que te gustaría recibir (con <strong>foto</strong> o <strong>enlace</strong> si deseas) y mira las listas de toda la familia en este muro.' +
+              '</p>' +
+              '<div class="flex flex-wrap items-center justify-center md:justify-start gap-3 pt-1 text-sm font-bold text-pine">' +
+                '<span class="px-3 py-1.5 rounded-xl bg-pine-light border border-pine/20">👥 ' + state.data.participants.length + ' participantes</span>' +
+                '<span class="px-3 py-1.5 rounded-xl bg-gold-light text-gold border border-gold-border">🎁 ' + totalWishes + ' deseo(s) publicado(s)</span>' +
+              '</div>' +
+            '</div>' +
+
+            '<div class="flex items-center justify-center gap-3 p-4 rounded-3xl bg-snow border-2 border-warm shadow-inner shrink-0">' +
+              SVG_TREE + SVG_SANTA + SVG_GIFT + SVG_CANDY_CANE +
+            '</div>' +
+          '</div>' +
+
+          '<div class="grid grid-cols-1 sm:grid-cols-3 border-t-2 border-warm divide-y sm:divide-y-0 sm:divide-x divide-warm bg-snow/70 text-sm">' +
+            '<div class="p-4 flex items-center gap-3">' +
+              '<span class="w-9 h-9 rounded-full bg-pine text-white font-bold flex items-center justify-center shrink-0">1</span>' +
+              '<span><strong>Elige o registra</strong> tu nombre o alias.</span>' +
+            '</div>' +
+            '<div class="p-4 flex items-center gap-3">' +
+              '<span class="w-9 h-9 rounded-full bg-santa text-white font-bold flex items-center justify-center shrink-0">2</span>' +
+              '<span><strong>Escribe tus deseos</strong> con foto o enlace.</span>' +
+            '</div>' +
+            '<div class="p-4 flex items-center gap-3">' +
+              '<span class="w-9 h-9 rounded-full bg-gold text-white font-bold flex items-center justify-center shrink-0">3</span>' +
+              '<span><strong>Revisa el muro</strong> y reserva en secreto.</span>' +
+            '</div>' +
+          '</div>' +
+        '</section>'
+      );
+    }
+
+    function renderWritePanel() {
+      const user = getActiveUser();
+      const participants = state.data.participants || [];
+      const draftSrc = state.draftImageDataUrl || normalizeUrl(state.draftImageUrl);
+
+      return (
+        '<section id="write-panel" class="bg-surface rounded-3xl border-2 border-pine/35 shadow-card overflow-hidden">' +
+          '<div class="candy-stripe-thin"></div>' +
+          '<div class="p-5 sm:p-7 space-y-5">' +
+            '<div class="flex flex-wrap items-start justify-between gap-3">' +
+              '<div>' +
+                '<h2 class="font-display text-2xl sm:text-3xl font-bold text-pine">✍️ Escribir mi lista de deseos</h2>' +
+                '<p class="text-sm text-muted mt-1">Primero <strong>toca el botón con tu nombre</strong> para agregar regalos o ver a quién le regalas:</p>' +
+              '</div>' +
+              '<button id="btn-add-person" class="touch-btn px-5 rounded-2xl bg-santa hover:bg-santa-hover text-white text-sm font-bold shadow-sm transition shrink-0">' +
+                '+ Registrar otro nombre o alias' +
+              '</button>' +
+            '</div>' +
+
+            '<!-- Selector grande de participantes -->' +
+            '<div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5">' +
+              participants.map(p => {
+                const isSelected = p.id === state.activeUserId;
+                const count = (p.wishes || []).length;
+                return (
+                  '<button type="button" data-select-user="' + esc(p.id) + '" class="touch-btn px-3 py-2.5 rounded-2xl border-2 text-left transition flex items-center gap-2.5 ' +
+                    (isSelected
+                      ? 'bg-pine text-white border-pine shadow-soft'
+                      : 'bg-snow text-ink border-warm hover:border-pine') +
+                  '">' +
+                    '<span class="text-xl shrink-0">' + esc(p.icon || '🎁') + '</span>' +
+                    '<span class="min-w-0 leading-tight">' +
+                      '<span class="block font-bold text-sm truncate">' + esc(p.name) + '</span>' +
+                      '<span class="block text-xs ' + (isSelected ? 'text-white/85' : 'text-muted') + '">' +
+                        (p.alias ? esc(p.alias) + ' · ' : '') + count + ' ' + (count === 1 ? 'deseo' : 'deseos') +
+                      '</span>' +
+                    '</span>' +
+                  '</button>'
+                );
+              }).join('') +
+            '</div>' +
+
+            (!user
+              ? '<div class="p-6 rounded-2xl border-2 border-dashed border-warm bg-snow text-center">' +
+                  '<p class="text-base font-semibold text-ink">👆 Toca tu nombre arriba para empezar a escribir tu lista de deseos.</p>' +
+                  '<p class="text-sm text-muted mt-1">¿No estás en la lista? Usa el botón rojo <strong>"+ Registrar otro nombre o alias"</strong>.</p>' +
+                '</div>'
+              : '<div class="rounded-3xl bg-snow border-2 border-pine/25 p-5 sm:p-6 space-y-5 animate-pop">' +
+                  '<!-- Cabecera de la persona elegida -->' +
+                  '<div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b-2 border-warm">' +
+                    '<div class="flex items-center gap-3">' +
+                      '<div class="w-12 h-12 rounded-2xl text-white font-display text-lg font-bold flex items-center justify-center shadow-sm shrink-0" style="background:' + esc(user.color || '#154734') + '">' +
+                        esc(getInitials(user.name)) +
+                      '</div>' +
+                      '<div>' +
+                        '<div class="text-xs font-bold uppercase tracking-wider text-pine">Escribiendo en la lista de:</div>' +
+                        '<h3 class="font-display text-2xl font-bold text-ink">' + esc(formatDisplayName(user)) + '</h3>' +
+                      '</div>' +
+                    '</div>' +
+                    '<div class="flex flex-wrap gap-2">' +
+                      (user.secretFor
+                        ? '<button type="button" id="btn-peek-secret" class="touch-btn px-4 rounded-xl bg-gold-light border-2 border-gold-border text-gold hover:bg-amber-100 text-xs sm:text-sm font-bold transition">🤫 Ver a quién le regalo</button>'
+                        : '') +
+                      '<button type="button" id="btn-edit-active-profile" class="touch-btn px-4 rounded-xl bg-surface border-2 border-warm hover:border-pine text-ink text-xs sm:text-sm font-bold transition">✏️ Alias / tallas / notas</button>' +
+                      '<button type="button" id="btn-wa-active" class="touch-btn px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-bold transition">💬 WhatsApp</button>' +
+                    '</div>' +
+                  '</div>' +
+
+                  '<!-- Formulario para agregar regalo -->' +
+                  '<form id="form-add-wish" class="space-y-4">' +
+                    '<div class="grid grid-cols-1 md:grid-cols-12 gap-4">' +
+                      '<div class="md:col-span-8">' +
+                        '<div class="flex items-center justify-between gap-2 mb-1.5">' +
+                          '<label for="wish-title" class="text-sm font-bold text-ink">🎁 ¿Qué regalo deseas? <span class="text-santa">*</span></label>' +
+                          '<button type="button" id="btn-voice-wish" class="px-3 py-1 rounded-xl bg-pine-light text-pine border border-pine/30 text-xs font-bold hover:bg-pine hover:text-white transition">🎤 Dictar con voz</button>' +
+                        '</div>' +
+                        '<input id="wish-title" name="title" required maxlength="120" placeholder="Ej. Chompa abrigadora, perfume suave, pantuflas, libro..." class="touch-input w-full px-4 rounded-xl bg-surface border-2 border-warm font-semibold text-ink" />' +
+                      '</div>' +
+                      '<div class="md:col-span-4">' +
+                        '<label for="wish-price" class="block text-sm font-bold text-ink mb-1.5">💰 Precio aprox. (opcional)</label>' +
+                        '<input id="wish-price" name="price" maxlength="30" placeholder="Ej. S/ 60" class="touch-input w-full px-4 rounded-xl bg-surface border-2 border-warm text-ink" />' +
+                      '</div>' +
+                    '</div>' +
+
+                    '<div class="grid grid-cols-1 md:grid-cols-2 gap-4">' +
+                      '<div>' +
+                        '<label for="wish-details" class="block text-sm font-bold text-ink mb-1.5">📝 Detalles (talla, color, sabor, marca...)</label>' +
+                        '<input id="wish-details" name="details" maxlength="240" placeholder="Ej. Talla M, color crema, sin azúcar..." class="touch-input w-full px-4 rounded-xl bg-surface border-2 border-warm text-ink" />' +
+                      '</div>' +
+                      '<div>' +
+                        '<label for="wish-link" class="block text-sm font-bold text-ink mb-1.5">🔗 Enlace URL para buscar/comprar (opcional)</label>' +
+                        '<input id="wish-link" name="link" placeholder="Pega el link aquí (https://...)" class="touch-input w-full px-4 rounded-xl bg-surface border-2 border-warm text-ink" />' +
+                      '</div>' +
+                    '</div>' +
+
+                    '<!-- Imagen referencial -->' +
+                    '<div class="p-4 rounded-2xl bg-surface border-2 border-warm space-y-3">' +
+                      '<div class="flex flex-wrap items-center justify-between gap-2">' +
+                        '<span class="text-sm font-bold text-ink">📷 Foto o imagen de referencia (opcional)</span>' +
+                        '<span class="text-xs text-muted">Puedes subir una foto o pegar un enlace de imagen</span>' +
+                      '</div>' +
+                      '<div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">' +
+                        '<div class="md:col-span-5 flex flex-wrap gap-2">' +
+                          '<label class="touch-btn flex-1 px-4 rounded-xl bg-pine-light border-2 border-pine text-pine hover:bg-pine hover:text-white text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer transition">' +
+                            '📁 Subir foto de mi celular/PC' +
+                            '<input id="wish-file" type="file" accept="image/*" class="hidden" />' +
+                          '</label>' +
+                        '</div>' +
+                        '<div class="md:col-span-7">' +
+                          '<input id="wish-imgurl" type="text" value="' + esc(state.draftImageUrl) + '" placeholder="O pega aquí el enlace de una foto (https://...)" class="touch-input w-full px-4 rounded-xl bg-snow border border-warm text-sm text-ink" />' +
+                        '</div>' +
+                      '</div>' +
+                      '<div id="draft-img-preview" class="' + (draftSrc ? 'flex' : 'hidden') + ' items-center gap-4 pt-2 border-t border-warm">' +
+                        (draftSrc
+                          ? '<img src="' + esc(draftSrc) + '" alt="Vista previa" class="h-24 w-24 object-cover rounded-xl border-2 border-warm bg-white" />' +
+                            '<div class="space-y-1">' +
+                              '<div class="text-sm font-bold text-pine">✓ Imagen lista para publicar</div>' +
+                              '<button type="button" id="btn-clear-draft-img" class="text-xs font-bold text-santa underline">Quitar esta foto</button>' +
+                            '</div>'
+                          : '') +
+                      '</div>' +
+                    '</div>' +
+
+                    '<button type="submit" class="touch-btn w-full sm:w-auto px-8 rounded-2xl bg-pine hover:bg-pine-hover text-white font-bold text-base shadow-soft transition flex items-center justify-center gap-2">' +
+                      '🎁 Publicar este deseo en el muro' +
+                    '</button>' +
+                  '</form>' +
+                '</div>'
+            ) +
+          '</div>' +
+        '</section>'
+      );
+    }
+
+    function renderWishWallContent() {
+      const q = state.search.trim().toLowerCase();
+      const filteredParticipants = (state.data.participants || []).filter(p => {
+        if (state.filterPersonId !== 'all' && p.id !== state.filterPersonId) return false;
+        if (!q) return true;
+        const matchName = (p.name + ' ' + (p.alias || '') + ' ' + (p.notes || '')).toLowerCase().includes(q);
+        const matchWish = (p.wishes || []).some(w =>
+          ((w.title || '') + ' ' + (w.details || '')).toLowerCase().includes(q)
+        );
+        return matchName || matchWish;
+      });
+
+      if (!filteredParticipants.length) {
+        return (
+          '<div class="bg-surface rounded-3xl border-2 border-warm p-10 text-center">' +
+            '<div class="text-4xl mb-2">🔍</div>' +
+            '<p class="font-display text-xl font-bold text-ink">No encontramos resultados</p>' +
+            '<p class="text-sm text-muted mt-1">Prueba buscando con otra palabra o toca el botón <strong>"Todos"</strong>.</p>' +
+          '</div>'
+        );
+      }
+
+      return '<div class="space-y-6">' + filteredParticipants.map(p => {
+        const isMe = p.id === state.activeUserId;
+        const wishes = p.wishes || [];
+
+        return (
+          '<article class="bg-surface rounded-3xl border-2 ' + (isMe ? 'border-pine/50' : 'border-warm') + ' shadow-soft overflow-hidden">' +
+            '<!-- Cabecera de tarjeta de participante -->' +
+            '<div class="p-5 bg-gradient-to-r from-snow to-surface border-b-2 border-warm flex flex-wrap items-center justify-between gap-3">' +
+              '<div class="flex items-center gap-3.5">' +
+                '<div class="w-12 h-12 rounded-2xl text-white text-2xl flex items-center justify-center shadow-sm shrink-0" style="background:' + esc(p.color || '#154734') + '">' +
+                  esc(p.icon || '🎁') +
+                '</div>' +
+                '<div>' +
+                  '<div class="flex flex-wrap items-center gap-2">' +
+                    '<h3 class="font-display text-2xl font-bold text-ink">' + esc(p.name) + '</h3>' +
+                    (p.alias ? '<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-gold-light text-gold border border-gold-border">Alias: ' + esc(p.alias) + '</span>' : '') +
+                    (isMe ? '<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-pine text-white">Tu lista</span>' : '') +
+                  '</div>' +
+                  '<p class="text-xs font-semibold text-muted mt-0.5">' +
+                    (wishes.length === 0 ? 'Todavía no ha escrito deseos' : wishes.length + ' ' + (wishes.length === 1 ? 'deseo publicado' : 'deseos publicados')) +
+                  '</p>' +
+                '</div>' +
+              '</div>' +
+
+              '<div class="flex flex-wrap gap-2">' +
+                '<button data-quick-write="' + esc(p.id) + '" class="touch-btn px-4 rounded-xl bg-pine hover:bg-pine-hover text-white text-xs font-bold transition">+ Agregar deseo</button>' +
+                '<button data-edit-person="' + esc(p.id) + '" class="touch-btn px-3.5 rounded-xl bg-surface border-2 border-warm hover:border-pine text-ink text-xs font-bold transition">✏️ Editar</button>' +
+                '<button data-wa-person="' + esc(p.id) + '" class="touch-btn px-3.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition">💬 WhatsApp</button>' +
+              '</div>' +
+            '</div>' +
+
+            (p.notes
+              ? '<div class="mx-5 mt-4 p-3.5 rounded-2xl bg-gold-light border-2 border-gold-border text-sm text-ink">' +
+                  '<strong class="text-gold">📝 Notas, tallas o qué evitar:</strong> ' + esc(p.notes) +
+                '</div>'
+              : '') +
+
+            '<div class="p-5">' +
+              (wishes.length === 0
+                ? '<div class="py-7 px-4 rounded-2xl border-2 border-dashed border-warm bg-snow/60 text-center text-sm text-muted">' +
+                    '🎄 Aún no hay regalos anotados para <strong>' + esc(p.name) + '</strong>. ' +
+                    '<button data-quick-write="' + esc(p.id) + '" class="font-bold text-pine underline ml-1">Escribir el primero aquí</button>' +
+                  '</div>'
+                : '<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">' +
+                    wishes.map(w => {
+                      const webUrl = safeWebUrl(w.link);
+                      const imgUrl = normalizeUrl(w.image);
+                      const res = (!isMe && state.data.reservations) ? state.data.reservations[w.id] : null;
+                      const byMe = res && state.activeUserId && res.byId === state.activeUserId;
+                      const googleSearch = 'https://www.google.com/search?q=' + encodeURIComponent(w.title + (w.details ? ' ' + w.details : ''));
+
+                      return (
+                        '<div class="rounded-2xl border-2 border-warm bg-snow/50 overflow-hidden flex flex-col justify-between">' +
+                          '<div>' +
+                            (imgUrl
+                              ? '<button type="button" data-zoom-img="' + esc(imgUrl) + '" data-zoom-title="' + esc(w.title) + '" class="w-full block bg-white border-b border-warm overflow-hidden group" title="Toca para ver la foto más grande">' +
+                                  '<img src="' + esc(imgUrl) + '" alt="' + esc(w.title) + '" class="w-full h-48 object-cover group-hover:scale-[1.03] transition" loading="lazy" />' +
+                                '</button>'
+                              : '') +
+                            '<div class="p-4 space-y-2">' +
+                              '<h4 class="font-bold text-base sm:text-lg text-ink leading-snug">' + esc(w.title) + '</h4>' +
+                              (w.details ? '<p class="text-sm text-muted leading-relaxed">' + esc(w.details) + '</p>' : '') +
+                              (w.price ? '<div class="inline-block px-2.5 py-0.5 rounded-lg bg-gold-light border border-gold-border text-gold font-bold text-sm">' + esc(w.price) + '</div>' : '') +
+
+                              '<div class="pt-1 flex flex-wrap gap-2">' +
+                                (webUrl
+                                  ? '<a href="' + esc(webUrl) + '" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-pine-light text-pine border border-pine/30 text-xs font-bold hover:bg-pine hover:text-white transition">🛒 Ver enlace ↗</a>'
+                                  : '') +
+                                '<a href="' + esc(googleSearch) + '" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-surface text-ink border border-warm text-xs font-bold hover:bg-warm/40 transition">🔍 Buscar en Google ↗</a>' +
+                              '</div>' +
+                            '</div>' +
+                          '</div>' +
+
+                          '<div class="px-4 pb-4 pt-2 border-t border-warm/70 space-y-2.5">' +
+                            (isMe
+                              ? '<div class="text-xs text-muted italic">🤫 Por privacidad, en tu propia lista no se muestra si alguien lo apartó.</div>'
+                              : byMe
+                                ? '<button data-unreserve="' + esc(w.id) + '" class="touch-btn w-full rounded-xl bg-pine text-white text-xs sm:text-sm font-bold hover:bg-pine-hover transition">✓ Tú regalas esto (Quitar)</button>'
+                                : res
+                                  ? '<div class="touch-btn w-full rounded-xl bg-stone-200 text-stone-800 text-xs sm:text-sm font-bold flex items-center justify-center">🎁 Ya reservado en secreto</div>'
+                                  : '<button data-reserve="' + esc(w.id) + '" class="touch-btn w-full rounded-xl bg-surface border-2 border-pine text-pine text-xs sm:text-sm font-bold hover:bg-pine-light transition">🎁 Yo le regalo esto (secreto)</button>'
+                            ) +
+                            '<div class="flex justify-end gap-3 text-xs font-bold">' +
+                              '<button data-edit-wish="' + esc(p.id) + '|' + esc(w.id) + '" class="text-pine underline">Editar</button>' +
+                              '<button data-del-wish="' + esc(p.id) + '|' + esc(w.id) + '" class="text-santa underline">Borrar</button>' +
+                            '</div>' +
+                          '</div>' +
+                        '</div>'
+                      );
+                    }).join('') +
+                  '</div>'
+              ) +
+            '</div>' +
+          '</article>'
+        );
+      }).join('') + '</div>';
+    }
+
+    function renderWallSection() {
+      const participants = state.data.participants || [];
+      return (
+        '<section id="wall-section" class="space-y-4">' +
+          '<div class="flex flex-wrap items-end justify-between gap-3">' +
+            '<div>' +
+              '<h2 class="font-display text-2xl sm:text-3xl font-bold text-ink">📬 Muro Público de Deseos</h2>' +
+              '<p class="text-sm text-muted">Aquí aparecen todos los regalos escritos por la familia.</p>' +
+            '</div>' +
+          '</div>' +
+
+          '<!-- Buscador y filtros sencillos por nombre -->' +
+          '<div class="bg-surface rounded-3xl border-2 border-warm p-4 shadow-soft space-y-3">' +
+            '<div class="relative">' +
+              '<input id="wall-search" type="search" value="' + esc(state.search) + '" placeholder="🔎 Buscar por nombre o regalo (Ej. Mamá Ela, chalina, pantuflas...)" class="touch-input w-full px-4 rounded-2xl bg-snow border-2 border-warm text-sm font-medium text-ink" />' +
+            '</div>' +
+            '<div class="flex flex-wrap gap-2">' +
+              '<button data-filter-person="all" class="px-4 py-2 rounded-full text-xs sm:text-sm font-bold border-2 transition ' +
+                (state.filterPersonId === 'all' ? 'bg-santa text-white border-santa' : 'bg-snow text-ink border-warm hover:border-santa') +
+              '">🎄 Todos (' + participants.length + ')</button>' +
+              participants.map(p =>
+                '<button data-filter-person="' + esc(p.id) + '" class="px-3.5 py-2 rounded-full text-xs sm:text-sm font-bold border-2 transition ' +
+                  (state.filterPersonId === p.id ? 'bg-pine text-white border-pine' : 'bg-snow text-ink border-warm hover:border-pine') +
+                '">' + esc(p.icon || '🎁') + ' ' + esc(p.name) + '</button>'
+              ).join('') +
+            '</div>' +
+          '</div>' +
+
+          '<div id="wall-cards-container">' + renderWishWallContent() + '</div>' +
+        '</section>'
+      );
+    }
+
+    function renderMessagesContent() {
+      const msgs = (state.data.messages || []).slice().reverse();
+      if (!msgs.length) {
+        return '<div class="p-6 text-center text-sm text-muted border-2 border-dashed border-warm rounded-2xl">Aún no hay mensajes. ¡Deja el primer saludo navideño!</div>';
+      }
+      return '<div class="space-y-3">' + msgs.map(m =>
+        '<div class="p-4 rounded-2xl bg-snow border border-warm flex items-start justify-between gap-3">' +
+          '<div class="min-w-0">' +
+            '<div class="flex flex-wrap items-center gap-2">' +
+              '<span class="font-bold text-pine text-sm">' + esc(m.author) + '</span>' +
+              '<span class="text-xs text-muted">' + esc(formatDateTime(m.createdAt)) + '</span>' +
+            '</div>' +
+            '<p class="text-sm sm:text-base text-ink mt-1 whitespace-pre-wrap">' + esc(m.text) + '</p>' +
+          '</div>' +
+          (!m.isPinned && m.id !== 'msg_bienvenida'
+            ? '<button data-del-msg="' + esc(m.id) + '" class="text-xs font-bold text-santa underline shrink-0">Borrar</button>'
+            : '') +
+        '</div>'
+      ).join('') + '</div>';
+    }
+
+    function renderForumMessages() {
+      const activeUser = getActiveUser();
+      return (
+        '<section class="bg-surface rounded-3xl border-2 border-warm p-5 sm:p-7 shadow-soft space-y-4">' +
+          '<div class="flex items-center gap-3">' +
+            '<span class="text-3xl">💬</span>' +
+            '<div>' +
+              '<h2 class="font-display text-2xl font-bold text-ink">Muro de Mensajes y Saludos</h2>' +
+              '<p class="text-sm text-muted">Escribe preguntas, avisos o deseos de Feliz Navidad para toda la familia.</p>' +
+            '</div>' +
+          '</div>' +
+
+          '<form id="form-message" class="space-y-3 p-4 rounded-2xl bg-snow border-2 border-warm">' +
+            '<div class="grid grid-cols-1 sm:grid-cols-12 gap-3">' +
+              '<div class="sm:col-span-4">' +
+                '<label for="msg-author" class="block text-xs font-bold text-ink mb-1">Tu nombre o alias</label>' +
+                '<input id="msg-author" name="author" required maxlength="50" value="' + esc(activeUser ? activeUser.name : '') + '" placeholder="Ej. Adri" class="touch-input w-full px-3.5 rounded-xl bg-surface border border-warm text-sm font-semibold" />' +
+              '</div>' +
+              '<div class="sm:col-span-8">' +
+                '<label for="msg-text" class="block text-xs font-bold text-ink mb-1">Tu mensaje</label>' +
+                '<input id="msg-text" name="text" required maxlength="400" placeholder="Ej. ¡Feliz Navidad a todos! ¿Alguien sabe la talla de Luis?" class="touch-input w-full px-3.5 rounded-xl bg-surface border border-warm text-sm" />' +
+              '</div>' +
+            '</div>' +
+            '<button type="submit" class="touch-btn px-6 rounded-xl bg-santa hover:bg-santa-hover text-white text-sm font-bold transition">📨 Publicar mensaje</button>' +
+          '</form>' +
+
+          '<div id="messages-container">' + renderMessagesContent() + '</div>' +
+        '</section>'
+      );
+    }
+
+    function renderFooter() {
+      return (
+        '<footer class="no-print mt-10 border-t-2 border-warm bg-surface">' +
+          '<div class="candy-stripe-thin"></div>' +
+          '<div class="max-w-6xl mx-auto px-4 sm:px-6 py-6 text-center text-sm text-muted space-y-1">' +
+            '<p class="font-display text-lg font-bold text-pine">🎄 ¡Feliz Navidad y próspero Año Nuevo en familia! 🎅</p>' +
+            '<p class="text-xs">Hecho con cariño para que grandes y chicos compartan sus deseos fácilmente.</p>' +
+          '</div>' +
+        '</footer>'
+      );
+    }
+
+    function render() {
+      document.getElementById('app').innerHTML =
+        renderTopBar() +
+        '<main class="no-print flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-8">' +
+          renderHero() +
+          renderWritePanel() +
+          renderWallSection() +
+          renderForumMessages() +
+        '</main>' +
+        renderFooter();
+
+      updateSyncBadge();
+      bindEvents();
+    }
+
+    /* Actualización ligera para no borrar lo que el usuario está escribiendo */
+    function renderWallAndMessagesOnly() {
+      const wallBox = document.getElementById('wall-cards-container');
+      const msgBox = document.getElementById('messages-container');
+      if (wallBox) wallBox.innerHTML = renderWishWallContent();
+      if (msgBox) msgBox.innerHTML = renderMessagesContent();
+      bindWallAndMessageEvents();
+    }
+
+    /* =====================================================================
+       CONEXIÓN DE EVENTOS
+       ===================================================================== */
+    function bindWallAndMessageEvents() {
+      document.querySelectorAll('[data-quick-write]').forEach(b => {
+        b.onclick = () => {
+          state.activeUserId = b.dataset.quickWrite;
+          localStorage.setItem(LS_ACTIVE_USER, state.activeUserId);
+          render();
+          document.getElementById('write-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          setTimeout(() => document.getElementById('wish-title')?.focus(), 400);
+        };
+      });
+
+      document.querySelectorAll('[data-edit-person]').forEach(b => {
+        b.onclick = () => openEditPersonModal(getParticipant(b.dataset.editPerson));
+      });
+
+      document.querySelectorAll('[data-wa-person]').forEach(b => {
+        b.onclick = () => {
+          const p = getParticipant(b.dataset.waPerson);
+          if (p) copyText(buildWhatsAppList(p), 'Lista de ' + p.name + ' copiada para WhatsApp');
+        };
+      });
+
+      document.querySelectorAll('[data-zoom-img]').forEach(b => {
+        b.onclick = () => openImageLightbox(b.dataset.zoomImg, b.dataset.zoomTitle);
+      });
+
+      document.querySelectorAll('[data-reserve]').forEach(b => {
+        b.onclick = () => {
+          const wid = b.dataset.reserve;
+          openConfirmModal({
+            title: 'Apartar regalo en secreto',
+            message: 'Los demás verán que este regalo ya fue reservado, pero la persona dueña de la lista NUNCA lo sabrá. ¿Confirmas?',
+            confirmText: 'Sí, yo le regalo esto',
+            onConfirm: async () => {
+              state.data.reservations = state.data.reservations || {};
+              const byId = state.activeUserId || 'anon';
+              const at = new Date().toISOString();
+              state.data.reservations[wid] = { byId, at };
+              renderWallAndMessagesOnly();
+              await runDbWrite((sb) => sb.from('wishes').update({
+                reserved_by_id: byId,
+                reserved_at: at
+              }).eq('id', wid), 'No se pudo reservar en línea.');
+              toast('¡Regalo apartado en secreto!', 'success');
+            }
+          });
+        };
+      });
+
+      document.querySelectorAll('[data-unreserve]').forEach(b => {
+        b.onclick = async () => {
+          const wid = b.dataset.unreserve;
+          if (state.data.reservations) delete state.data.reservations[wid];
+          renderWallAndMessagesOnly();
+          await runDbWrite((sb) => sb.from('wishes').update({
+            reserved_by_id: null,
+            reserved_at: null
+          }).eq('id', wid), 'No se pudo cancelar la reserva en línea.');
+          toast('Reserva cancelada', 'info');
+        };
+      });
+
+      document.querySelectorAll('[data-edit-wish]').forEach(b => {
+        b.onclick = () => {
+          const [pid, wid] = b.dataset.editWish.split('|');
+          const p = getParticipant(pid);
+          const w = p && (p.wishes || []).find(x => x.id === wid);
+          if (p && w) openEditWishModal(p, w);
+        };
+      });
+
+      document.querySelectorAll('[data-del-wish]').forEach(b => {
+        b.onclick = () => {
+          const [pid, wid] = b.dataset.delWish.split('|');
+          const p = getParticipant(pid);
+          if (!p) return;
+          openConfirmModal({
+            title: 'Borrar este deseo',
+            message: '¿Seguro que deseas quitar este regalo de la lista de ' + p.name + '?',
+            confirmText: 'Sí, borrar',
+            danger: true,
+            onConfirm: async () => {
+              p.wishes = (p.wishes || []).filter(x => x.id !== wid);
+              if (state.data.reservations) delete state.data.reservations[wid];
+              render();
+              await runDbWrite((sb) => sb.from('wishes').delete().eq('id', wid), 'No se pudo borrar el deseo en línea.');
+              toast('Deseo borrado', 'info');
+            }
+          });
+        };
+      });
+
+      document.querySelectorAll('[data-del-msg]').forEach(b => {
+        b.onclick = () => {
+          const mid = b.dataset.delMsg;
+          openConfirmModal({
+            title: 'Borrar mensaje',
+            message: '¿Deseas quitar este mensaje del muro?',
+            confirmText: 'Borrar',
+            danger: true,
+            onConfirm: async () => {
+              state.data.messages = (state.data.messages || []).filter(m => m.id !== mid);
+              renderWallAndMessagesOnly();
+              await runDbWrite((sb) => sb.from('messages').delete().eq('id', mid), 'No se pudo borrar el mensaje en línea.');
+              toast('Mensaje eliminado', 'info');
+            }
+          });
+        };
+      });
+    }
+
+    function bindEvents() {
+      // Barra superior y accesibilidad
+      document.querySelectorAll('[data-font-size]').forEach(b => {
+        b.onclick = () => setFontSize(b.dataset.fontSize);
+      });
+      document.getElementById('btn-hc')?.addEventListener('click', toggleHighContrast);
+      document.getElementById('btn-snow')?.addEventListener('click', toggleSnow);
+      document.getElementById('btn-print-top')?.addEventListener('click', printAllWishlists);
+      document.getElementById('btn-how')?.addEventListener('click', openHowItWorksModal);
+
+      // Estado de sincronización
+      const syncBtn = document.getElementById('sync-badge');
+      if (syncBtn) {
+        syncBtn.onclick = openCloudHelpModal;
+      }
+
+      // Panel de escritura
+      document.getElementById('btn-add-person')?.addEventListener('click', openAddPersonModal);
+      document.querySelectorAll('[data-select-user]').forEach(b => {
+        b.onclick = () => {
+          state.activeUserId = b.dataset.selectUser;
+          localStorage.setItem(LS_ACTIVE_USER, state.activeUserId);
+          render();
+        };
+      });
+
+      document.getElementById('btn-peek-secret')?.addEventListener('click', () => openSecretPeekModal(getActiveUser()));
+      document.getElementById('btn-edit-active-profile')?.addEventListener('click', () => openEditPersonModal(getActiveUser()));
+      document.getElementById('btn-wa-active')?.addEventListener('click', () => {
+        const u = getActiveUser();
+        if (u) copyText(buildWhatsAppList(u), 'Lista de ' + u.name + ' copiada para WhatsApp');
+      });
+
+      document.getElementById('btn-voice-wish')?.addEventListener('click', () => {
+        startVoiceDictation(document.getElementById('wish-title'));
+      });
+
+      const fileInput = document.getElementById('wish-file');
+      const imgUrlInput = document.getElementById('wish-imgurl');
+      const draftPreview = document.getElementById('draft-img-preview');
+
+      function updateDraftPreviewUI() {
+        const src = state.draftImageDataUrl || normalizeUrl(state.draftImageUrl);
+        if (src) {
+          draftPreview.classList.remove('hidden');
+          draftPreview.classList.add('flex');
+          draftPreview.innerHTML =
+            '<img src="' + esc(src) + '" alt="Vista previa" class="h-24 w-24 object-cover rounded-xl border-2 border-warm bg-white" />' +
+            '<div class="space-y-1">' +
+              '<div class="text-sm font-bold text-pine">✓ Imagen lista para publicar</div>' +
+              '<button type="button" id="btn-clear-draft-img" class="text-xs font-bold text-santa underline">Quitar esta foto</button>' +
+            '</div>';
+          document.getElementById('btn-clear-draft-img').onclick = () => {
+            state.draftImageDataUrl = '';
+            state.draftImageUrl = '';
+            if (imgUrlInput) imgUrlInput.value = '';
+            if (fileInput) fileInput.value = '';
+            updateDraftPreviewUI();
+          };
+        } else {
+          draftPreview.classList.add('hidden');
+          draftPreview.classList.remove('flex');
+          draftPreview.innerHTML = '';
+        }
+      }
+
+      if (fileInput) {
+        fileInput.onchange = async (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          try {
+            state.draftImageDataUrl = await compressImageFile(file);
+            state.draftImageUrl = '';
+            if (imgUrlInput) imgUrlInput.value = '';
+            updateDraftPreviewUI();
+            toast('📷 Foto cargada y lista para publicar', 'success');
+          } catch (err) {
+            toast(err.message || 'No se pudo cargar la foto.', 'error');
+          }
+        };
+      }
+
+      if (imgUrlInput) {
+        imgUrlInput.oninput = (e) => {
+          state.draftImageUrl = e.target.value.trim();
+          if (state.draftImageUrl) state.draftImageDataUrl = '';
+          updateDraftPreviewUI();
+        };
+      }
+
+      document.getElementById('btn-clear-draft-img')?.addEventListener('click', () => {
+        state.draftImageDataUrl = '';
+        state.draftImageUrl = '';
+        if (imgUrlInput) imgUrlInput.value = '';
+        if (fileInput) fileInput.value = '';
+        updateDraftPreviewUI();
+      });
+
+      document.getElementById('form-add-wish')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const user = getActiveUser();
+        if (!user) return;
+        const fd = new FormData(e.target);
+        const title = fd.get('title').trim();
+        if (!title) return;
+
+        const imgVal = state.draftImageDataUrl || normalizeUrl(state.draftImageUrl);
+        if (imgVal.length > 590000) {
+          toast('La foto es muy pesada. Elige una más pequeña o pega un enlace de imagen.', 'error');
+          return;
+        }
+
+        const wish = {
+          id: genId('w'),
+          title,
+          details: fd.get('details').trim(),
+          price: fd.get('price').trim(),
+          link: safeWebUrl(fd.get('link').trim()),
+          image: imgVal,
+          createdAt: new Date().toISOString()
+        };
+
+        user.wishes = user.wishes || [];
+        user.wishes.unshift(wish);
+
+        state.draftImageDataUrl = '';
+        state.draftImageUrl = '';
+        state.filterPersonId = 'all';
+        state.search = '';
+
+        render();
+        const ok = await runDbWrite((sb) => sb.from('wishes').insert({
+          id: wish.id,
+          participant_id: user.id,
+          title: wish.title,
+          details: wish.details,
+          price: wish.price,
+          link: wish.link,
+          image: wish.image
+        }), 'No se pudo publicar en línea. Revisa tu internet.');
+        if (ok) {
+          toast('🎁 ¡Deseo publicado en vivo para toda la familia!', 'success');
+        }
+      });
+
+      // Buscador y filtros del muro
+      const searchEl = document.getElementById('wall-search');
+      if (searchEl) {
+        searchEl.oninput = (e) => {
+          state.search = e.target.value;
+          const wallBox = document.getElementById('wall-cards-container');
+          if (wallBox) {
+            wallBox.innerHTML = renderWishWallContent();
+            bindWallAndMessageEvents();
+          }
+        };
+      }
+
+      document.querySelectorAll('[data-filter-person]').forEach(b => {
+        b.onclick = () => {
+          state.filterPersonId = b.dataset.filterPerson;
+          render();
+        };
+      });
+
+      // Formulario de mensajes del muro
+      document.getElementById('form-message')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const author = fd.get('author').trim();
+        const text = fd.get('text').trim();
+        if (!author || !text) return;
+
+        const msg = {
+          id: genId('m'),
+          author,
+          text,
+          isPinned: false,
+          createdAt: new Date().toISOString()
+        };
+
+        state.data.messages = state.data.messages || [];
+        state.data.messages.push(msg);
+
+        e.target.querySelector('[name="text"]').value = '';
+        renderWallAndMessagesOnly();
+        const ok = await runDbWrite((sb) => sb.from('messages').insert({
+          id: msg.id,
+          author: msg.author,
+          text: msg.text,
+          is_pinned: false
+        }), 'No se pudo enviar el mensaje en línea.');
+        if (ok) {
+          toast('💬 Mensaje publicado en vivo', 'success');
+        }
+      });
+
+      bindWallAndMessageEvents();
+    }
+
+    /* =====================================================================
+       INICIO
+       ===================================================================== */
+    window.addEventListener('DOMContentLoaded', async () => {
+      const saved = loadLocalData();
+      if (saved) state.data = saved;
+      applyA11yPrefs();
+      render();
+      await initSupabase();
+    });
+  </script>
+</body>
+</html>
